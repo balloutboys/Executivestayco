@@ -351,8 +351,29 @@ function calc(d){
   const worst=Math.min(...monthly), worstIdx=monthly.indexOf(worst);
   const overBudget=n(crit.maxUpfront)>0&&cash>n(crit.maxUpfront);
   const qualified=!noRev&&!overBudget&&profit>=n(crit.minProfit)&&months<=n(crit.maxMonths)&&(fromComps?pool.passing.length>0:pool.rule!=="No");
-  return {pool,fromComps,method,adr,nights,stays,cleanN,gross,airbnbFee,fixed,fixedLines,perStay,profit,altProfit:alt.profit,yearly:profit*12,upfront,cash,beBase,months,firstYear:profit*12-beBase,
+  // eligibility: any "No" is a deal-breaker, whatever the score
+  const res={pool,fromComps,method,adr,nights,stays,cleanN,gross,airbnbFee,fixed,fixedLines,perStay,profit,altProfit:alt.profit,yearly:profit*12,upfront,cash,beBase,months,firstYear:profit*12-beBase,
     occ:nights/30,nightsNeeded,rating,rk,noRev,monthly,worst,worstIdx,qualified,overBudget};
+  res.elig=eligibility(d,res);res.rejected=res.elig.some(x=>x.v==="No");
+  if(res.rejected){res.rating="REJECTED";res.rk="no";res.qualified=false}
+  return res;
+}
+const ELIG=[["landlord","Landlord gives written permission for short-term rental"],["str","City or county STR rules and licensing allow it"],["hoa","No HOA or condo ban on short-term rentals"]];
+function eligibility(d,c){
+  const e=d.elig||{},bud=n(crit.maxUpfront);
+  const consv=c.noRev?null:Math.min(c.worst,c.altProfit);
+  const condoish=/condo|apartment|townhouse|manufactured/i.test(d.propertyType||"");
+  return [...ELIG.map(([k,l])=>({k,l,v:e[k]||"",auto:false,why:k==="hoa"&&condoish&&!e[k]?`${esc(d.propertyType)}: likely has an HOA or condo association. Ask for their rules.`:""})),
+    {k:"budget",l:"Startup cost within budget",auto:true,v:bud>0?(c.cash<=bud?"Yes":"No"):"",why:bud>0?`${money(c.cash)} upfront vs ${money(bud)} budget`:"Set a budget in Deal criteria"},
+    {k:"cons",l:"Still profitable on a conservative estimate",auto:true,v:consv==null?"":consv>=0?"Yes":"No",why:consv==null?"Needs comps first":`Worst case ${money(consv)}/mo (weakest month or the stricter per-stay math, whichever is lower)`}];
+}
+function eligHtml(d,c){
+  const st=c.rejected?["no","Rejected: a deal-breaker failed"]:c.elig.every(x=>x.v==="Yes")?["yes","Eligible: every check passed"]:["","Not fully verified yet"];
+  return `<div class="metric"><h4>Eligibility</h4><div class="chips" style="margin-bottom:6px"><span class="chip ${st[0]}">${st[1]}</span></div>
+    <div class="note">Any “No” rejects the deal, whatever its score. A high score never overrides a legal or money deal-breaker.</div>
+    <div style="display:grid;gap:0">${c.elig.map(x=>`<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)">
+      <div><div>${x.l}</div>${x.why?`<div class="note">${x.why}</div>`:""}</div>
+      ${x.auto?`<span class="chip ${x.v==="Yes"?"yes":x.v==="No"?"no":""}">${x.v||"—"} · auto</span>`:`<select class="eligSel" data-k="${x.k}" aria-label="${esc(x.l)}" style="width:auto">${["","Yes","No"].map(o=>`<option value="${o}" ${x.v===o?"selected":""}>${o||"Not checked"}</option>`).join("")}</select>`}</div>`).join("")}</div></div>`;
 }
 /* ---------- deal score: one 0–100 number to rank the whole territory ---------- */
 const clamp01=x=>Math.max(0,Math.min(1,x));
@@ -371,7 +392,7 @@ function score(c){
 }
 const scoreCls=t=>t==null?"":t>=75?"great":t>=55?"good":"skip";
 // market buckets: hold = qualified, marginal = makes money but misses a target, out = the rest
-const bucket=c=>c.qualified?"hold":(!c.noRev&&c.profit>0&&c.pool.rule!=="No")?"marg":"out";
+const bucket=c=>c.qualified?"hold":(!c.rejected&&!c.noRev&&c.profit>0&&c.pool.rule!=="No")?"marg":"out";
 const ruleKey=r=>r==="Yes"?"yes":r==="No"?"no":r==="Mixed"?"mixed":"";
 const isOpen=d=>d.status!=="Signed"&&d.status!=="Passed";
 const brLabel=b=>Math.round(n(b))===0?"Studio":Math.round(n(b))+" BR";
@@ -457,8 +478,8 @@ function renderTerritory(){
   const box=$("#terrTable");if(!loaded){box.innerHTML=`<div class="empty">Loading…</div>`;return}
   const terr=(crit.territory||[]).map(norm).filter(Boolean);
   $("#terrEyebrow").textContent=terr.length?terr.length+" markets":"All markets";
-  const rows=deals.filter(isOpen).map(d=>{const c=calc(d);return {d,c,s:score(c)}}).sort((a,b)=>(b.s?b.s.total:-1)-(a.s?a.s.total:-1)||b.c.profit-a.c.profit);
-  const scored=rows.filter(r=>r.s);
+  const rows=deals.filter(isOpen).map(d=>{const c=calc(d);return {d,c,s:score(c)}}).sort((a,b)=>(b.c.rejected?-2:b.s?b.s.total:-1)-(a.c.rejected?-2:a.s?a.s.total:-1)||b.c.profit-a.c.profit);
+  const scored=rows.filter(r=>r.s&&!r.c.rejected);
   $("#tDeals").textContent=scored.length;$("#tQual").textContent=scored.filter(r=>r.c.qualified).length;
   $("#tBest").textContent=scored.length?scored[0].s.total:"–";
   const byM={};scored.forEach(r=>{const k=norm(r.d.market);(byM[k]=byM[k]||[]).push(r.s.total)});
@@ -467,8 +488,8 @@ function renderTerritory(){
   $("#scoreHow").innerHTML=`Each rental gets 0–100 points: <b>monthly profit</b> 35 (full marks at the BANGER line, ${money(n(crit.bangerProfit))}), <b>break-even speed</b> 20 (full marks at 3 months or less), <b>occupancy cushion</b> 15 (how far below your expected nights the break-even occupancy sits), <b>75/55 evidence</b> 15 (3+ passing comps is full marks), <b>slow season</b> 10 (full marks if the weakest month still profits) and <b>startup cost</b> 5 (${n(crit.maxUpfront)>0?"within your "+money(n(crit.maxUpfront))+" budget":"lower is better; set a budget in Deal criteria"}). The HPH rating chip is shown beside it and is unchanged. Rentals without comps or your own numbers sit at the bottom unscored.`;
   if(!rows.length){box.innerHTML=`<div class="empty">No rentals yet. Your territory markets are ready on the Market scan: pick one and add rentals and comps.</div>`;return}
   box.innerHTML=`<div class="table-wrap"><table><thead><tr><th>#</th><th>Property</th><th>Market</th><th>Score</th><th class="r">Profit / mo</th><th class="r">Upfront</th><th class="r">Break-even</th><th class="r">BE occupancy</th><th class="r">Worst month</th><th>Rating</th><th>75/55</th></tr></thead><tbody>${
-    rows.map(({d,c,s},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${s?i+1:"—"}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div><div class="note">${brLabel(d.br)} · rent ${money(n(d.rent))}${c.overBudget?' · <span class="neg">over budget</span>':""}</div></td><td>${esc((d.market||"").replace(/,.*$/,""))}</td>
-      <td>${s?`<span class="inline" style="gap:8px"><span class="mini ${s.total<55?"fail":""}"><i><b style="width:${s.total}%"></b></i></span><b class="num">${s.total}</b></span>`:'<span class="note">needs comps</span>'}</td>
+    rows.map(({d,c,s},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${s&&!c.rejected?i+1:"—"}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div><div class="note">${brLabel(d.br)} · rent ${money(n(d.rent))}${c.overBudget?' · <span class="neg">over budget</span>':""}</div></td><td>${esc((d.market||"").replace(/,.*$/,""))}</td>
+      <td>${c.rejected?'<span class="note">deal-breaker</span>':s?`<span class="inline" style="gap:8px"><span class="mini ${s.total<55?"fail":""}"><i><b style="width:${s.total}%"></b></i></span><b class="num">${s.total}</b></span>`:'<span class="note">needs comps</span>'}</td>
       <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${money(c.cash)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
       <td class="r num">${!c.noRev&&isFinite(c.nightsNeeded)?Math.round(c.nightsNeeded/30*100)+"%":"—"}</td><td class="r num ${c.worst<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.worst)}</td>
       <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${c.pool.checked.length?c.pool.passing.length+"/"+c.pool.checked.length:"—"}</span></td></tr>`).join("")}</tbody></table></div>`;
@@ -582,7 +603,7 @@ function openDeal(id){
   const brk=[["Projected revenue",c.gross,"var(--good)",""],["Long-term rent",n(d.rent),"var(--bad)","−"],["Expenses",expenses,"var(--bad)","−"],["Net profit",c.profit,"var(--fg)",""]];
   sheet.innerHTML=`<div class="sheet">
     <div class="sheet-head">
-      <div><div class="eyebrow">${esc(d.market||"Deal card")} · ${brLabel(d.br)}${d.baths?" / "+esc(d.baths)+" ba":""}</div><h2>${esc(d.name||"Untitled rental")}</h2>
+      <div><div class="eyebrow">${esc(d.market||"Deal card")} · ${brLabel(d.br)}${d.baths?" / "+esc(d.baths)+" ba":""}${d.propertyType?" · "+esc(d.propertyType):""}${n(d.sqft)?" · "+n(d.sqft).toLocaleString("en-US")+" sq ft":""}${d.source?" · from "+esc(d.source):""}</div><h2>${esc(d.name||"Untitled rental")}</h2>
         <div class="note">${d.landlord?"Landlord: "+esc(d.landlord)+" · ":""}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">View listing</a>`:"No listing link"}${mapUrl(d,d.market)?` · <a href="${esc(mapUrl(d,d.market))}" target="_blank" rel="noopener">View on map</a>`:""}${routeUrl(d,p.same)?` · <a href="${esc(routeUrl(d,p.same))}" target="_blank" rel="noopener">Comps on map</a>`:""}</div></div>
       <div class="acts"><select id="stSel" aria-label="Status" style="width:auto">${STATUSES.map(s=>`<option ${s===d.status?"selected":""}>${s}</option>`).join("")}</select>
         <button id="editBtn">Edit</button><button id="closeBtn" class="ghost">Close</button></div>
@@ -649,6 +670,7 @@ function openDeal(id){
           <td>${compChecked(x)?(compPass(x)?'<span class="ok">✓</span>':'<span class="x">✕</span>'):"—"}</td><td>${mapUrl(x,d.market)?`<a href="${esc(mapUrl(x,d.market))}" target="_blank" rel="noopener">Map</a>`:"—"}</td></tr>`}).join("")}</tbody></table></div>`
       :`<div class="note">No ${brLabel(d.br)} comps in this market yet. Add them on the Market scan.</div>`}</div>
 
+    ${eligHtml(d,c)}
     ${checklistHtml(d,c)}
     <div class="metric"><h4>Deal review ticket</h4><div class="note">The 5 items the HPH deal-review ticket asks for, ready to paste into Discord.</div>
       <textarea id="ticketTxt" rows="12" readonly class="num" style="font-size:12px">${esc(ticketText(d,c))}</textarea>
@@ -664,6 +686,7 @@ function openDeal(id){
     const up=c.beBase+extra;$("#scenOut").innerHTML=`New upfront <b class="num">${money(up)}</b> · break-even <b class="num">${!c.noRev&&c.profit>0?(up/c.profit).toFixed(1)+" mo":"—"}</b>`};
   sheet.querySelector(".scen").addEventListener("input",scen);scen();
   $("#copyTicket").onclick=async()=>{const t=$("#ticketTxt");try{await navigator.clipboard.writeText(t.value);$("#copyMsg").textContent="Copied. Paste it into your deal-review ticket."}catch(e){t.focus();t.select();$("#copyMsg").textContent="Text selected. Press Copy on your keyboard."}};
+  sheet.querySelectorAll(".eligSel").forEach(sel=>sel.onchange=async()=>{const elig={...(d.elig||{}),[sel.dataset.k]:sel.value};try{await db.doc("deals/"+d.id).update({elig,updatedAt:Date.now()});d.elig=elig;toast(sel.value==="No"?"Marked as a deal-breaker":"Saved");openDeal(d.id)}catch(err){toast(writeErr(err))}});
   sheet.querySelectorAll(".mcheck").forEach(cb=>cb.onchange=async()=>{const checks={...(d.checks||{}),[cb.dataset.k]:cb.checked};try{await db.doc("deals/"+d.id).update({checks,updatedAt:Date.now()});d.checks=checks}catch(err){cb.checked=!cb.checked;toast(writeErr(err))}});
   show();
 }
@@ -705,7 +728,7 @@ function openDealForm(d){
     GROUPS.flatMap(g=>g[1]).forEach(f=>{const v=fd.get(f.k);o[f.k]=f.type==="text"||f.type==="url"?norm(v):n(v)});
     o.status=fd.get("status");o.pool=fd.get("pool")||"No";o.amenities=String(fd.get("amenities")||"");o.thoughts=String(fd.get("thoughts")||"");o.checks=d.checks||{};o.revMode=fd.get("revMode");o.slowNotes=String(fd.get("slowNotes")||"");o.notes=String(fd.get("notes")||"");
     o.season=MONTHS.map((_,i)=>n(fd.get("s_"+i)));o.photoId=photoId;
-    ["source","rcId","sqft","listedDate","zip"].forEach(k=>{if(d[k]!=null)o[k]=d[k]});if(hasGeo(d)&&norm(d.name)===o.name){o.lat=d.lat;o.lng=d.lng}return o};
+    o.elig=d.elig||{};["source","rcId","sqft","listedDate","zip","propertyType"].forEach(k=>{if(d[k]!=null)o[k]=d[k]});if(hasGeo(d)&&norm(d.name)===o.name){o.lat=d.lat;o.lng=d.lng}return o};
   const preview=()=>{const c=calc(read());$("#livePreview").textContent=c.noRev?"Needs comps or your own rate":`${money(c.profit)}/mo · ${isFinite(c.months)?c.months.toFixed(1)+" mo to break even":"no break-even"} · ${c.rating}`};
   form.addEventListener("input",preview);preview();
   $("#fClose").onclick=()=>{isNew?sheet.close():openDeal(d.id)};
