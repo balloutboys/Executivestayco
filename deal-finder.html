@@ -1,0 +1,875 @@
+<title>Executive Stay Co Deal Finder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a scanning desk. Market bar on top; results lead; rentals and comps are the two feeds below; deal cards open in a sheet. */
+:root{
+  --bg:#f6f3ec; --panel:#fffdf8; --panel2:#efe9dc; --line:#ddd3bf; --fg:#1c1912; --muted:#6c6455;
+  --brass:#8a6a1f; --brass-soft:#f1e5c4; --good:#1f7a4a; --good-soft:#dcefe3; --warn:#9a6a00; --warn-soft:#f7ebc9; --bad:#a33a2c; --bad-soft:#f6dfda;
+  --display:"Newsreader",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#100f0c; --panel:#1a1814; --panel2:#24211b; --line:#3a342a; --fg:#f1ece0; --muted:#a59c8a;
+  --brass:#d8b45c; --brass-soft:#3a3020; --good:#5fc48d; --good-soft:#1b3326; --warn:#e2b34a; --warn-soft:#3a2f17; --bad:#ec7d6b; --bad-soft:#3d211c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#100f0c; --panel:#1a1814; --panel2:#24211b; --line:#3a342a; --fg:#f1ece0; --muted:#a59c8a;
+  --brass:#d8b45c; --brass-soft:#3a3020; --good:#5fc48d; --good-soft:#1b3326; --warn:#e2b34a; --warn-soft:#3a2f17; --bad:#ec7d6b; --bad-soft:#3d211c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+.wrap{max-width:1160px;margin:0 auto;display:grid;gap:26px}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(26px,4vw,36px)} h2{font-size:22px} h3{font-size:18px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:600}
+.muted,.note{color:var(--muted)} .note{font-size:13px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:8px 14px}
+button:hover{border-color:var(--brass)} button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--bg);font-weight:600}
+button.ghost{background:transparent} button.sm{padding:5px 10px;font-size:13px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+select,input,textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;min-width:0}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+.tabs button{border:0;border-radius:999px;padding:6px 14px;font-size:14px;background:transparent}
+.tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg)}
+.marketbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.marketbar label{display:grid;gap:4px;font-size:12px;color:var(--muted);min-width:220px}
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.rail div{background:var(--panel);padding:13px 16px;display:grid;gap:2px}
+.rail b{font-family:var(--mono);font-size:22px;font-weight:500}
+.rail span{font-size:12px;color:var(--muted)}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:grid;grid-template-rows:auto 1fr;cursor:pointer;text-align:left;padding:0}
+.card:hover{border-color:var(--brass)}
+.ph{aspect-ratio:16/9;max-width:100%;background:var(--panel2);display:grid;place-items:center;color:var(--muted);font-size:12px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .body{padding:14px 16px;display:grid;gap:10px;align-content:start}
+.rank{font-family:var(--display);font-size:28px;line-height:1;color:var(--brass)}
+.card .title{font-weight:600;line-height:1.3}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{display:grid}
+.stats b{font-family:var(--mono);font-weight:500;font-size:16px}
+.stats span{font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.chip.great,.chip.yes{background:var(--good-soft);color:var(--good)}
+.chip.good,.chip.mixed{background:var(--warn-soft);color:var(--warn)}
+.chip.skip,.chip.no{background:var(--bad-soft);color:var(--bad)}
+.chip.status{background:var(--brass-soft);color:var(--brass)}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:24px;text-align:center;color:var(--muted)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{padding:5px 11px;font-size:13px;border-radius:999px}
+.filters button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr.click{cursor:pointer} tbody tr.click:hover td{background:var(--panel2)}
+td.r,th.r{text-align:right}
+.neg{color:var(--bad)} .pos{color:var(--good)}
+.banner{background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:8px;font-size:14px}
+.feeds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.feed{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.feed .acts{display:flex;gap:8px;flex-wrap:wrap}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:s}
+.how div{border-top:2px solid var(--brass);padding-top:8px;font-size:14px}
+.how b{display:block;font-family:var(--display);font-size:17px}
+/* sheet */
+dialog{border:0;padding:0;background:var(--bg);color:var(--fg);width:min(1000px,100vw - 24px);max-height:calc(100dvh - 24px);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,9,7,.55)}
+.sheet{display:grid;gap:20px;padding:22px 20px 26px}
+.sheet-head{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}
+.sheet-head .acts{display:flex;gap:8px;flex-wrap:wrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.verdict{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:16px;display:grid;gap:12px;align-content:start}
+.verdict .big{font-family:var(--mono);font-size:34px;font-weight:500;line-height:1}
+.grid8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:14px;display:grid;gap:8px;align-content:start;min-width:0}
+.metric h4{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);font-weight:600}
+.metric .v{font-family:var(--mono);font-size:20px}
+.span2{grid-column:span 2}
+.lines{display:grid;gap:3px;font-size:13px}
+.lines div{display:flex;justify-content:space-between;gap:8px}
+.lines div span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lines .tot{border-top:1px solid var(--line);padding-top:4px;margin-top:2px;font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;height:110px;position:relative}
+.bars .col{display:grid;grid-template-rows:1fr 1fr;height:100%}
+.bars .up{display:flex;align-items:end}.bars .dn{display:flex;align-items:start}
+.bars i{display:block;width:100%;border-radius:2px;background:var(--good)}
+.bars .dn i{background:var(--bad)}
+.bars .col.min i{outline:2px solid var(--fg);outline-offset:1px}
+.bars::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.mlabels{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;font-size:10px;color:var(--muted);text-align:center}
+.comp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
+.comp:first-child{border-top:0;padding-top:0}
+a{color:var(--brass)}
+.pitch{columns:2 240px;column-gap:28px;margin:10px 0 0;padding-left:18px;font-size:14px}
+.pitch li{margin-bottom:4px;break-inside:avoid}
+details{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+form{display:grid;gap:16px}
+fieldset{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:14px 16px 16px;margin:0;display:grid;gap:12px;min-width:0}
+legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);font-weight:600;padding:0 6px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+label small{font-size:11px;opacity:.85}
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.form-acts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0 2px;border-top:1px solid var(--line)}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:50;max-width:calc(100vw - 32px)}
+.review-table input{padding:5px 7px;font-size:13px}
+.mkts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mkt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:10px;text-align:left;cursor:pointer}
+.mkt:hover{border-color:var(--brass)}
+.mkt .big{font-family:var(--mono);font-size:30px;line-height:1}
+.stack{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--panel2)}
+.stack i{display:block;height:100%}
+.k-hold{background:var(--good)}.k-marg{background:var(--warn)}.k-out{background:var(--muted);opacity:.55}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:currentColor;vertical-align:1px}
+.legend .h{color:var(--good)}.legend .m{color:var(--warn)}.legend .o{color:var(--muted)}
+.mkt-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.mkt-foot b{color:var(--good);font-family:var(--mono);font-weight:500}
+.brk{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:8px 12px;align-items:center;font-size:13px}
+.brk .bar{height:14px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.brk .bar i{display:block;height:100%;border-radius:4px}
+.brk .amt{text-align:right;font-family:var(--mono)}
+.scen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 24px}
+.scen label.opt{display:flex;gap:8px;align-items:center;color:var(--fg);font-size:14px}
+.scen label.opt input{width:auto}
+.scen-out{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+.curve{width:100%;height:auto;display:block}
+.callout{background:var(--warn-soft);border-radius:8px;padding:10px 12px;font-size:13px}
+.callout b{color:var(--warn)}
+.ev td{font-size:13px;padding:7px 10px;white-space:nowrap}
+.mini{display:inline-flex;align-items:center;gap:6px}
+.mini i{display:inline-block;width:52px;height:6px;border-radius:9px;background:var(--panel2);position:relative;overflow:hidden}
+.mini i b{position:absolute;inset:0 auto 0 0;background:var(--good);border-radius:9px}
+.mini.fail i b{background:var(--bad)}
+.ok{color:var(--good);font-weight:600}.x{color:var(--bad);font-weight:600}
+@media (max-width:900px){.scen{grid-template-columns:minmax(0,1fr)}.brk{grid-template-columns:90px minmax(0,1fr) 80px}}
+@media (max-width:900px){.three,.feeds,.hero,.how{grid-template-columns:minmax(0,1fr)}.grid8{grid-template-columns:repeat(2,minmax(0,1fr))}.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:480px){.grid8{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Executive Stay Co</div>
+      <h1>Deal Finder</h1>
+      <div class="muted" style="font-size:14px">Pick a market, drop in rentals and Airbnb comps, get the most profitable deals that pass 75/55.</div>
+    </div>
+    <div class="tools">
+      <div class="tabs" role="tablist"><button role="tab" data-tab="markets" aria-selected="false">Markets</button><button role="tab" data-tab="scan" aria-selected="true">Market scan</button><button role="tab" data-tab="territory" aria-selected="false">Territory</button><button role="tab" data-tab="pipeline" aria-selected="false">Pipeline</button></div>
+      <button id="criteriaBtn" class="ghost">Deal criteria</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- MARKETS -->
+  <section id="marketsView" hidden>
+    <div class="sec-head"><div><div class="eyebrow">Overview</div><h2>Markets</h2></div>
+      <span class="note" id="mktSummary"></span></div>
+    <div id="mkts" class="mkts"></div>
+  </section>
+
+  <!-- SCAN -->
+  <section id="scanView" style="display:grid;gap:24px">
+    <div class="marketbar">
+      <label for="marketSel">Market<select id="marketSel"></select></label>
+      <div id="newMarketBox" class="inline" hidden><input id="newMarketIn" placeholder="City, State (e.g. Hoboken, NJ)" style="width:260px"><button id="newMarketOk" class="primary sm">Add market</button><button id="newMarketCancel" class="ghost sm">Cancel</button></div>
+    </div>
+
+    <section class="rail" aria-label="Market summary">
+      <div><b id="sRentals">–</b><span>Rentals checked</span></div>
+      <div><b id="sQual">–</b><span>Pass profit + 75/55</span></div>
+      <div><b id="sComps">–</b><span>Comps passing 75/55</span></div>
+      <div><b id="sBest">–</b><span>Best profit / month</span></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><div><div class="eyebrow" id="mktEyebrow">Results</div><h2>Most profitable deals</h2></div>
+        <span class="note">Ranked by monthly profit. Revenue comes from the comps that pass 75/55 with the same bedroom count.</span></div>
+      <div id="three" class="three"></div>
+      <div id="ranked" style="margin-top:14px"></div>
+    </section>
+
+    <div class="feeds">
+      <section class="feed">
+        <div><div class="eyebrow">Step 1</div><h3>Rentals to check</h3><div class="note">Long-term rentals you could lease (Zillow, Apartments.com, Furnished Finder, Facebook).</div></div>
+        <div class="acts"><button id="addRentalsBtn" class="primary">Add rentals</button><button id="manualRentalBtn">Enter one by hand</button></div>
+        <div id="rentalList"></div>
+      </section>
+      <section class="feed">
+        <div><div class="eyebrow">Step 2</div><h3>Airbnb comps</h3><div class="note">Top performers nearby: highest nightly rate and fully booked. Count booked nights on each calendar.</div></div>
+        <div class="acts"><button id="addCompsBtn" class="primary">Add comps</button><button id="manualCompBtn">Enter one by hand</button></div>
+        <div id="compList"></div>
+      </section>
+    </div>
+
+    <details>
+      <summary>How the scan decides</summary>
+      <div class="how" style="margin-top:12px">
+        <div><b>75/55 rule</b>A comp passes when it has <span class="num" id="h75">22</span>+ nights booked in the next 30 days and <span class="num" id="h55">15</span>+ in days 31–60.</div>
+        <div><b>Revenue</b>Each rental uses the average nightly rate and booked nights of passing comps with the same bedrooms (capped at 28 nights).</div>
+        <div><b>Rating</b>HPH tiers: BANGER $5K+, GREAT $3K+, DECENT $2K+, Small money $1K+, else Nope. The top list needs $3K+, break-even within 9 months and passing comps.</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- TERRITORY -->
+  <section id="terrView" hidden style="display:grid;gap:16px">
+    <div class="sec-head"><div><div class="eyebrow" id="terrEyebrow">All markets</div><h2>Territory ranking</h2></div>
+      <span class="note">Every open rental across your markets, strongest investment first.</span></div>
+    <section class="rail" aria-label="Territory summary">
+      <div><b id="tDeals">–</b><span>Rentals scored</span></div>
+      <div><b id="tQual">–</b><span>Pass every target</span></div>
+      <div><b id="tBest">–</b><span>Top score</span></div>
+      <div><b id="tMkt">–</b><span>Strongest market</span></div>
+    </section>
+    <div id="terrTable"></div>
+    <details><summary>How the score works</summary><div class="note" style="margin-top:8px" id="scoreHow"></div></details>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="pipeView" hidden>
+    <div class="sec-head"><div><div class="eyebrow">All markets</div><h2>Pipeline</h2></div>
+      <div id="statusFilters" class="filters" role="group" aria-label="Filter by status"></div></div>
+    <div id="pipeline"></div>
+  </section>
+</div>
+
+<dialog id="sheet" aria-label="Deal"></dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+const STATUSES=["Found","Running numbers","Contacting landlord","Pitched","Negotiating","Signed","Passed"];
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DEFAULT_CRIT={method:"hph",bangerProfit:5000,greatProfit:3000,decentProfit:2000,smallProfit:1000,minProfit:3000,maxMonths:9,rule75:22,rule55:15,undercut:5,nightsAssumed:28,maxDist:3,maxUpfront:0,
+  territory:["Port St. Lucie, FL","Stuart, FL","West Palm Beach, FL","Boca Raton, FL","Fort Lauderdale, FL","Dania Beach, FL","Hollywood, FL","Miami, FL"]};
+const CLEAN_BY_BR={0:100,1:100,2:130,3:170,4:190,5:215};
+const PITCH=["You are a company","Signing a 3–5 year lease","Strict house rules: no pets, no events or parties, no smoking, no noise after 9:30pm","24-hour surveillance of the home (exterior)","Insurance coverage up to $3M","Carry additional insurance (Proper.Insure)","Professional cleanings","Home kept in amazing condition","24-hour handyman","Systems for screening guests and protecting the home","Relationships with the landlord and neighbors come first","Long-term relationship: the goal is to be their last tenant","100% occupancy, zero vacancy for the landlord"];
+const BLANK={pool:"No",checks:{},amenities:"",thoughts:"",name:"",market:"",br:2,baths:"",link:"",landlord:"",status:"Found",nextStep:"",photoId:"",revMode:"comps",
+  rent:0,deposit:0,furniture:0,otherStartup:0,utilities:500,internet:50,insurance:100,software:0,otherMonthly:0,
+  adr:0,nights:24,nps:3,cleanFee:0,cleanCost:0,supplies:15,feePct:15.5,season:Array(12).fill(100),slowNotes:"",notes:""};
+function defaultsFor(br,rent){br=Math.max(0,Math.round(br||0));const c=CLEAN_BY_BR[Math.min(br,5)];
+  return {deposit:rent||0,furniture:br<=1?8000:11000+(br-2)*3000,cleanCost:c,cleanFee:c};}
+
+let db=null,assets=null,sample=null,imgMax=0;
+let deals=[],comps=[],crit={...DEFAULT_CRIT},loaded=false,extraMarkets=[];
+let market="",statusFilter="Open",tab="markets";
+try{market=localStorage.getItem("esc.market")||"";statusFilter=localStorage.getItem("esc.status")||"Open";tab=localStorage.getItem("esc.tab")||"markets"}catch(e){}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=v=>{const x=parseFloat(String(v??"").replace(/[$,%\s]/g,""));return isFinite(x)?x:0};
+const has=v=>v!==""&&v!=null&&isFinite(parseFloat(v));
+const money=v=>(v<0?"−$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US");
+const safeUrl=u=>/^https:\/\//i.test(String(u||""))?u:"";
+const norm=s=>String(s||"").trim();
+const sameMkt=(a,b)=>norm(a).toLowerCase()===norm(b).toLowerCase();
+/* ---------- location: real coordinates when RentCast supplies them, otherwise the typed distance ---------- */
+const hasGeo=o=>!!o&&has(o.lat)&&has(o.lng)&&!(n(o.lat)===0&&n(o.lng)===0);
+function geo(a,b){const R=3958.8,r=x=>x*Math.PI/180,la1=r(n(a.lat)),la2=r(n(b.lat)),dl=r(n(b.lng)-n(a.lng));
+  const h=Math.sin((la2-la1)/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dl/2)**2;
+  return {dist:2*R*Math.asin(Math.min(1,Math.sqrt(h))),bearing:Math.atan2(Math.sin(dl)*Math.cos(la2),Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dl))}}
+const compDist=(c,d)=>d&&hasGeo(c)&&hasGeo(d)?geo(d,c).dist:has(c.dist)?n(c.dist):null;
+const placeQuery=(o,mkt)=>{if(hasGeo(o))return n(o.lat).toFixed(6)+","+n(o.lng).toFixed(6);const q=norm(o.address||o.name||"");if(!q)return "";
+  return mkt&&!q.toLowerCase().includes(norm(mkt).toLowerCase())?q+", "+norm(mkt):q};
+const mapUrl=(o,mkt)=>{const q=placeQuery(o,mkt);return q?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q):""};
+function routeUrl(d,list){const o=placeQuery(d,d.market);const pts=list.map(x=>placeQuery(x,d.market)).filter(Boolean).slice(0,10);if(!o||!pts.length)return "";
+  const dest=pts.pop();return "https://www.google.com/maps/dir/?api=1&origin="+encodeURIComponent(o)+"&destination="+encodeURIComponent(dest)+(pts.length?"&waypoints="+encodeURIComponent(pts.join("|")):"")}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,3200)}
+function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+/* ---------- 75/55 + revenue from comps ---------- */
+const compChecked=c=>has(c.next30)&&has(c.d3160);
+const compPass=(c,cr=crit)=>compChecked(c)&&n(c.next30)>=cr.rule75&&n(c.d3160)>=cr.rule55;
+function compPool(mkt,br,pool,d){
+  const inM=comps.filter(c=>sameMkt(c.market,mkt));
+  const brMatch=inM.filter(c=>Math.round(n(c.br))===Math.round(n(br))&&(pool==="Yes"||c.pool!=="Yes"));
+  const same=brMatch.filter(c=>{const x=compDist(c,d);return x==null||x<=n(crit.maxDist)});
+  const checked=same.filter(compChecked), passing=same.filter(c=>compPass(c));
+  const rule=checked.length===0?"Not checked":passing.length===checked.length?"Yes":passing.length===0?"No":"Mixed";
+  const use=passing.filter(c=>n(c.adr)>0);
+  const avgAdr=use.length?use.reduce((a,c)=>a+n(c.adr),0)/use.length:0;
+  const adr=avgAdr*(1-n(crit.undercut)/100);
+  const nights=use.length?Math.min(30,n(crit.nightsAssumed)):0;
+  const rv=same.map(c=>c.recent).filter(Boolean);
+  const reviews=rv.length===0?"Not checked":rv.every(x=>x==="Yes")?"Yes":rv.every(x=>x==="No")?"No":"Mixed";
+  // range: middle of the passing comps' nightly rates (drop top and bottom quarter when there are 4+)
+  const rates=use.map(c=>n(c.adr)).sort((a,b)=>a-b);
+  const cut=rates.length>=4?Math.floor(rates.length/4):0;
+  const mid=rates.slice(cut,rates.length-cut);
+  const lowAdr=mid.length?mid[0]:0, highAdr=mid.length?mid[mid.length-1]:0;
+  // ceiling: the three strongest passing operators
+  const top3=[...rates].reverse().slice(0,3);
+  const ceiling=top3.length?top3.reduce((a,b)=>a+b,0)/top3.length:0;
+  const off=same.filter(c=>c.offSeason==="Yes").length;
+  return {brMatch,same,checked,passing,use,avgAdr,adr,nights,rule,reviews,lowAdr,highAdr,ceiling,off};
+}
+/* ---------- the math (same formulas as the Deal Calculator sheet) ---------- */
+function calc(d){
+  const pool=compPool(d.market,d.br,d.pool,d);
+  const fromComps=d.revMode!=="manual";
+  const adr=fromComps?pool.adr:n(d.adr), nights=fromComps?pool.nights:n(d.nights);
+  const fee=n(d.feePct)/100, nps=Math.max(n(d.nps),1);
+  const stays=nights/nps;
+  const fixedLines=[["Rent",n(d.rent)],["Utilities",n(d.utilities)],["Internet / cable",n(d.internet)],["Insurance",n(d.insurance)],["Software",n(d.software)],["Parking / other",n(d.otherMonthly)]];
+  const fixed=fixedLines.reduce((a,[,v])=>a+v,0);
+  const upfront=n(d.deposit)+n(d.furniture)+n(d.otherStartup);
+  const cash=upfront+n(d.rent);
+  // HPH calculator: cleaning fee and cleaning cost once a month; break-even on all startup incl. first month.
+  // Per stay: cleaning on every stay; break-even on upfront excluding first month (the Deal Calculator sheet).
+  const run=(method,nt)=>{const st=nt/nps,cleanN=method==="hph"?(nt>0?1:0):st;
+    const gross=adr*nt+n(d.cleanFee)*cleanN, airbnbFee=gross*fee, perStay=(n(d.cleanCost)+n(d.supplies))*cleanN;
+    return {gross,airbnbFee,perStay,cleanN,profit:gross-airbnbFee-fixed-perStay}};
+  const method=crit.method==="stay"?"stay":"hph";
+  const r=run(method,nights), alt=run(method==="hph"?"stay":"hph",nights);
+  const {gross,airbnbFee,perStay,cleanN,profit}=r;
+  const beBase=method==="hph"?cash:upfront;
+  const months=profit>0?beBase/profit:Infinity;
+  const perNight=adr*(1-fee)+(method==="stay"?(n(d.cleanFee)*(1-fee)-n(d.cleanCost)-n(d.supplies))/nps:0);
+  const nightsNeeded=perNight>0?(fixed+(method==="hph"?n(d.cleanCost)+n(d.supplies)-n(d.cleanFee)*(1-fee):0))/perNight:Infinity;
+  const noRev=adr<=0||nights<=0;
+  let rating="NOPE",rk="skip";
+  if(noRev){rating="NEEDS COMPS";rk=""}
+  else if(profit>=n(crit.bangerProfit)){rating="BANGER";rk="great"}
+  else if(profit>=n(crit.greatProfit)){rating="GREAT DEAL";rk="great"}
+  else if(profit>=n(crit.decentProfit)){rating="DECENT DEAL";rk="good"}
+  else if(profit>=n(crit.smallProfit)){rating="SMALL MONEY";rk="skip"}
+  const season=(Array.isArray(d.season)&&d.season.length===12?d.season:Array(12).fill(100)).map(n);
+  const monthly=season.map(ix=>run(method,Math.min(nights*ix/100,30)).profit);
+  const worst=Math.min(...monthly), worstIdx=monthly.indexOf(worst);
+  const overBudget=n(crit.maxUpfront)>0&&cash>n(crit.maxUpfront);
+  const qualified=!noRev&&!overBudget&&profit>=n(crit.minProfit)&&months<=n(crit.maxMonths)&&(fromComps?pool.passing.length>0:pool.rule!=="No");
+  return {pool,fromComps,method,adr,nights,stays,cleanN,gross,airbnbFee,fixed,fixedLines,perStay,profit,altProfit:alt.profit,yearly:profit*12,upfront,cash,beBase,months,firstYear:profit*12-beBase,
+    occ:nights/30,nightsNeeded,rating,rk,noRev,monthly,worst,worstIdx,qualified,overBudget};
+}
+/* ---------- deal score: one 0–100 number to rank the whole territory ---------- */
+const clamp01=x=>Math.max(0,Math.min(1,x));
+function score(c){
+  if(c.noRev)return null;
+  const bud=n(crit.maxUpfront);
+  const parts=[
+    ["Monthly profit",35,clamp01(c.profit/Math.max(1,n(crit.bangerProfit))),`${money(c.profit)}/mo vs ${money(n(crit.bangerProfit))} BANGER line`],
+    ["Break-even speed",20,isFinite(c.months)&&c.profit>0?clamp01(1-(c.months-3)/(Math.max(n(crit.maxMonths),4)*1.5-3)):0,isFinite(c.months)&&c.profit>0?`${c.months.toFixed(1)} months to recoup upfront`:"Never recoups upfront"],
+    ["Occupancy cushion",15,c.nights>0&&isFinite(c.nightsNeeded)?clamp01((c.nights-c.nightsNeeded)/c.nights/0.5):0,isFinite(c.nightsNeeded)?`Covers costs at ${Math.round(c.nightsNeeded/30*100)}% occupancy (${c.nightsNeeded.toFixed(1)} nights)`:"Can't cover costs"],
+    ["Slow season",10,c.worst>=0?1:clamp01(1+c.worst/Math.max(1,c.profit)),c.worst>=0?`Still ${money(c.worst)} in ${MONTHS[c.worstIdx]}`:`Loses ${money(-c.worst)} in ${MONTHS[c.worstIdx]}`],
+    ["75/55 evidence",15,c.fromComps?clamp01(c.pool.passing.length/3):(c.pool.rule==="No"?0:0.4),c.fromComps?`${c.pool.passing.length} passing comp${c.pool.passing.length===1?"":"s"} (3+ is full marks)`:"Own revenue numbers, not comp-backed"],
+    ["Startup cost",5,bud>0?(c.cash<=bud?1:0):clamp01(1-(c.cash-15000)/30000),bud>0?`${money(c.cash)} upfront vs ${money(bud)} budget`:`${money(c.cash)} upfront`]];
+  const total=Math.round(parts.reduce((a,[,w,v])=>a+w*v,0));
+  return {total,parts};
+}
+const scoreCls=t=>t==null?"":t>=75?"great":t>=55?"good":"skip";
+// market buckets: hold = qualified, marginal = makes money but misses a target, out = the rest
+const bucket=c=>c.qualified?"hold":(!c.noRev&&c.profit>0&&c.pool.rule!=="No")?"marg":"out";
+const ruleKey=r=>r==="Yes"?"yes":r==="No"?"no":r==="Mixed"?"mixed":"";
+const isOpen=d=>d.status!=="Signed"&&d.status!=="Passed";
+const brLabel=b=>Math.round(n(b))===0?"Studio":Math.round(n(b))+" BR";
+
+/* ---------- render ---------- */
+function markets(){const s=new Map();[...deals,...comps].forEach(x=>{const m=norm(x.market);if(m&&!s.has(m.toLowerCase()))s.set(m.toLowerCase(),m)});(Array.isArray(crit.territory)?crit.territory:[]).forEach(m=>{m=norm(m);if(m&&!s.has(m.toLowerCase()))s.set(m.toLowerCase(),m)});extraMarkets.forEach(m=>{if(!s.has(m.toLowerCase()))s.set(m.toLowerCase(),m)});return [...s.values()].sort()}
+function photo(d){return d.photoId?`<div class="ph"><img alt="" src="/_blob/${encodeURIComponent(d.photoId)}"></div>`:`<div class="ph">No photo yet</div>`}
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  $("#scanView").hidden=tab!=="scan";$("#pipeView").hidden=tab!=="pipeline";$("#marketsView").hidden=tab!=="markets";$("#terrView").hidden=tab!=="territory";
+  $("#h75").textContent=crit.rule75;$("#h55").textContent=crit.rule55;
+  const ms=markets();
+  if(!market||!ms.some(m=>sameMkt(m,market)))market=ms[0]||"";
+  $("#marketSel").innerHTML=(ms.length?ms.map(m=>`<option ${sameMkt(m,market)?"selected":""}>${esc(m)}</option>`).join(""):`<option value="">No markets yet</option>`)+`<option value="__new">+ Add a market…</option>`;
+  $("#mktEyebrow").textContent=market?market:"Results";
+  renderMarkets();renderScan();renderPipeline();renderTerritory();
+}
+function renderMarkets(){
+  const ms=markets();const box=$("#mkts");
+  if(!loaded){box.innerHTML=`<div class="empty" style="grid-column:1/-1">Loading…</div>`;return}
+  let live=0,vetted=0;
+  const cards=ms.map(m=>{
+    const ds=deals.filter(d=>sameMkt(d.market,m)&&d.status!=="Passed").map(d=>calc(d));
+    const cs=comps.filter(c=>sameMkt(c.market,m));
+    const k={hold:0,marg:0,out:0};ds.forEach(c=>k[bucket(c)]++);
+    const top=ds.filter(c=>c.qualified).sort((a,b)=>b.profit-a.profit)[0];
+    live+=k.hold;vetted+=ds.length;
+    const tot=Math.max(ds.length,1);
+    return {m,ds,cs,k,top,tot};
+  }).sort((a,b)=>b.k.hold-a.k.hold||b.ds.length-a.ds.length);
+  $("#mktSummary").textContent=ms.length?`${live} qualified deal${live===1?"":"s"} across ${ms.length} market${ms.length===1?"":"s"} · ${vetted} rentals vetted`:"";
+  box.innerHTML=cards.length?cards.map(({m,ds,cs,k,top,tot})=>`<button class="mkt" data-mkt="${esc(m)}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div style="font-weight:600">${esc(m)}</div><div class="note">${cs.length} comp${cs.length===1?"":"s"} · ${cs.filter(c=>compPass(c)).length} pass 75/55</div></div></div>
+      <div><span class="big">${k.hold}</span> <span class="note">qualified deals</span></div>
+      <div class="stack" aria-hidden="true"><i class="k-hold" style="width:${k.hold/tot*100}%"></i><i class="k-marg" style="width:${k.marg/tot*100}%"></i><i class="k-out" style="width:${k.out/tot*100}%"></i></div>
+      <div class="legend"><span class="h">${k.hold} hold</span><span class="m">${k.marg} marginal</span><span class="o">${k.out} out</span></div>
+      <div class="mkt-foot"><span>${top?`Top <b>${money(top.profit)}/mo</b>`:"No qualified deal yet"}</span><span>${ds.length} vetted</span></div>
+    </button>`).join(""):`<div class="empty" style="grid-column:1/-1">No markets yet. Go to <b>Market scan</b> and choose <b>+ Add a market</b>.</div>`;
+}
+function renderScan(){
+  const ds=deals.filter(d=>sameMkt(d.market,market)&&d.status!=="Passed").map(d=>({d,c:calc(d)})).sort((a,b)=>(b.c.noRev?-1e9:b.c.profit)-(a.c.noRev?-1e9:a.c.profit));
+  const cs=comps.filter(c=>sameMkt(c.market,market));
+  const qual=ds.filter(x=>x.c.qualified);
+  $("#sRentals").textContent=ds.length;
+  $("#sQual").textContent=qual.length;
+  $("#sComps").textContent=`${cs.filter(c=>compPass(c)).length} / ${cs.length}`;
+  const best=ds.filter(x=>!x.c.noRev)[0];
+  $("#sBest").textContent=best?money(best.c.profit):"–";
+  const three=$("#three");
+  if(!loaded){three.innerHTML=`<div class="empty" style="grid-column:1/-1">Loading…</div>`}
+  else if(!market){three.innerHTML=`<div class="empty" style="grid-column:1/-1">Choose <b>+ Add a market</b> above to start your first scan.</div>`}
+  else if(!qual.length){
+    const need=!ds.length?"Add rentals in step 1.":!cs.length?"Add Airbnb comps in step 2 so the scan can estimate revenue.":!cs.some(c=>compPass(c))?"None of your comps pass 75/55 yet. Add comps that are booked solid, or fill in their booked nights.":"No rental hits your profit targets yet. Add more rentals, or check rents against the comps.";
+    three.innerHTML=`<div class="empty" style="grid-column:1/-1">No qualified deals in ${esc(market)} yet. ${need}</div>`;
+  }else three.innerHTML=qual.slice(0,3).map(({d,c},i)=>`
+    <button class="card" data-id="${esc(d.id)}">${photo(d)}
+      <div class="body">
+        <div class="chips"><span class="rank">${i+1}</span><span class="chip ${c.rk}">${c.rating}</span><span class="chip ${ruleKey(c.pool.rule)}">75/55 ${c.pool.passing.length}/${c.pool.checked.length}</span></div>
+        <div class="title">${esc(d.name||"Untitled rental")}</div>
+        <div class="note">${brLabel(d.br)} · rent ${money(n(d.rent))} · ${money(c.adr)}/night × ${c.nights.toFixed(0)} nights</div>
+        <div class="stats">
+          <div><b>${money(c.profit)}</b><span>Profit / mo</span></div>
+          <div><b>${isFinite(c.months)?c.months.toFixed(1):"—"}</b><span>Months to BE</span></div>
+          <div><b class="${c.worst<0?"neg":""}">${money(c.worst)}</b><span>Worst month</span></div>
+        </div>
+      </div></button>`).join("");
+  const rk=$("#ranked");
+  rk.innerHTML=ds.length?`<div class="table-wrap"><table><thead><tr><th>#</th><th>Rental</th><th>BR</th><th class="r">Rent</th><th class="r">Comp rate</th><th class="r">Nights</th><th class="r">Profit / mo</th><th class="r">Break-even</th><th>Rating</th><th>75/55 comps</th><th>Status</th></tr></thead><tbody>${
+    ds.map(({d,c},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${i+1}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div>${c.fromComps?"":`<div class="note">Own revenue numbers</div>`}</td><td>${brLabel(d.br)}</td>
+      <td class="r num">${money(n(d.rent))}</td><td class="r num">${c.adr?money(c.adr):"—"}</td><td class="r num">${c.nights?c.nights.toFixed(0):"—"}</td>
+      <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
+      <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${c.pool.checked.length?c.pool.passing.length+" of "+c.pool.checked.length+" pass":"none yet"}</span></td><td class="note">${esc(d.status)}</td></tr>`).join("")}</tbody></table></div>`:"";
+  // rentals feed
+  $("#rentalList").innerHTML=ds.length?`<div class="note">${ds.length} rental${ds.length>1?"s":""} in ${esc(market)}. Click one in the results to open its deal card.</div>`:`<div class="empty">No rentals yet. Paste listings, upload screenshots, or enter one by hand.</div>`;
+  // comps feed
+  $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Next 30</th><th class="r">31–60</th><th>75/55</th><th></th></tr></thead><tbody>${
+    cs.sort((a,b)=>n(a.br)-n(b.br)||n(b.adr)-n(a.adr)).map(c=>{const u=safeUrl(c.link);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title||"Comp")}</a>`:esc(c.title||"Comp")}${n(c.rating)?`<div class="note">★ ${n(c.rating).toFixed(2)}${n(c.reviews)?" · "+n(c.reviews)+" reviews":""}${c.recent?" · recent reviews: "+esc(c.recent):""}</div>`:""}</td>
+      <td>${brLabel(c.br)}</td><td class="r num">${n(c.adr)?money(n(c.adr)):"—"}</td><td class="r num">${has(c.next30)?n(c.next30):"—"}</td><td class="r num">${has(c.d3160)?n(c.d3160):"—"}</td>
+      <td>${compChecked(c)?`<span class="chip ${compPass(c)?"yes":"no"}">${compPass(c)?"Pass":"Fail"}</span>`:`<span class="chip">Count nights</span>`}</td>
+      <td><button class="sm ghost editComp" data-id="${esc(c.id)}">Edit</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No comps yet. Screenshot top Airbnb listings with the calendar open and drop them in.</div>`;
+}
+function renderTerritory(){
+  const box=$("#terrTable");if(!loaded){box.innerHTML=`<div class="empty">Loading…</div>`;return}
+  const terr=(crit.territory||[]).map(norm).filter(Boolean);
+  $("#terrEyebrow").textContent=terr.length?terr.length+" markets":"All markets";
+  const rows=deals.filter(isOpen).map(d=>{const c=calc(d);return {d,c,s:score(c)}}).sort((a,b)=>(b.s?b.s.total:-1)-(a.s?a.s.total:-1)||b.c.profit-a.c.profit);
+  const scored=rows.filter(r=>r.s);
+  $("#tDeals").textContent=scored.length;$("#tQual").textContent=scored.filter(r=>r.c.qualified).length;
+  $("#tBest").textContent=scored.length?scored[0].s.total:"–";
+  const byM={};scored.forEach(r=>{const k=norm(r.d.market);(byM[k]=byM[k]||[]).push(r.s.total)});
+  const bestM=Object.entries(byM).map(([m,v])=>[m,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1])[0];
+  $("#tMkt").textContent=bestM?bestM[0].replace(/,.*$/,""):"–";
+  $("#scoreHow").innerHTML=`Each rental gets 0–100 points: <b>monthly profit</b> 35 (full marks at the BANGER line, ${money(n(crit.bangerProfit))}), <b>break-even speed</b> 20 (full marks at 3 months or less), <b>occupancy cushion</b> 15 (how far below your expected nights the break-even occupancy sits), <b>75/55 evidence</b> 15 (3+ passing comps is full marks), <b>slow season</b> 10 (full marks if the weakest month still profits) and <b>startup cost</b> 5 (${n(crit.maxUpfront)>0?"within your "+money(n(crit.maxUpfront))+" budget":"lower is better; set a budget in Deal criteria"}). The HPH rating chip is shown beside it and is unchanged. Rentals without comps or your own numbers sit at the bottom unscored.`;
+  if(!rows.length){box.innerHTML=`<div class="empty">No rentals yet. Your territory markets are ready on the Market scan: pick one and add rentals and comps.</div>`;return}
+  box.innerHTML=`<div class="table-wrap"><table><thead><tr><th>#</th><th>Property</th><th>Market</th><th>Score</th><th class="r">Profit / mo</th><th class="r">Upfront</th><th class="r">Break-even</th><th class="r">BE occupancy</th><th class="r">Worst month</th><th>Rating</th><th>75/55</th></tr></thead><tbody>${
+    rows.map(({d,c,s},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${s?i+1:"—"}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div><div class="note">${brLabel(d.br)} · rent ${money(n(d.rent))}${c.overBudget?' · <span class="neg">over budget</span>':""}</div></td><td>${esc((d.market||"").replace(/,.*$/,""))}</td>
+      <td>${s?`<span class="inline" style="gap:8px"><span class="mini ${s.total<55?"fail":""}"><i><b style="width:${s.total}%"></b></i></span><b class="num">${s.total}</b></span>`:'<span class="note">needs comps</span>'}</td>
+      <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${money(c.cash)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
+      <td class="r num">${!c.noRev&&isFinite(c.nightsNeeded)?Math.round(c.nightsNeeded/30*100)+"%":"—"}</td><td class="r num ${c.worst<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.worst)}</td>
+      <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${c.pool.checked.length?c.pool.passing.length+"/"+c.pool.checked.length:"—"}</span></td></tr>`).join("")}</tbody></table></div>`;
+}
+function renderPipeline(){
+  const sf=$("#statusFilters");const opts=["Open","All",...STATUSES];
+  sf.innerHTML=opts.map(s=>`<button data-s="${esc(s)}" aria-pressed="${s===statusFilter}">${esc(s)}</button>`).join("");
+  const rows=deals.map(d=>({d,c:calc(d)})).filter(x=>statusFilter==="All"||(statusFilter==="Open"?isOpen(x.d):x.d.status===statusFilter)).sort((a,b)=>b.c.profit-a.c.profit);
+  const pl=$("#pipeline");
+  if(!loaded){pl.innerHTML="";return}
+  pl.innerHTML=!rows.length?`<div class="empty">${deals.length?"No deals with this status.":"No deals yet. Start a market scan."}</div>`:`<div class="table-wrap"><table><thead><tr><th>Property</th><th>Market</th><th>Status</th><th class="r">Rent</th><th class="r">Profit / mo</th><th class="r">Break-even</th><th>Rating</th><th>75/55</th><th>Next step</th></tr></thead><tbody>${
+    rows.map(({d,c})=>`<tr class="click" data-id="${esc(d.id)}"><td style="font-weight:600">${esc(d.name||"Untitled")}</td><td class="note">${esc(d.market)}</td>
+    <td><span class="chip status">${esc(d.status)}</span></td><td class="r num">${money(n(d.rent))}</td>
+    <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
+    <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${esc(c.pool.rule)}</span></td><td class="note">${esc(d.nextStep||"")}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+/* ---------- deal card ---------- */
+const sheet=$("#sheet");
+function show(){if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
+function curveSvg(vals,season){
+  const W=560,H=170,P=26,min=Math.min(...vals),max=Math.max(...vals),span=Math.max(1,max-min);
+  const x=i=>P+i*(W-2*P)/11, y=v=>H-28-(v-min)/span*(H-58);
+  const pts=vals.map((v,i)=>[x(i),y(v)]);
+  let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],cx=(x0+x1)/2;d+=` C${cx},${y0} ${cx},${y1} ${x1},${y1}`}
+  const hi=vals.indexOf(max),lo=vals.indexOf(min);
+  const shade=season.map((s,i)=>s<90?`<rect x="${x(i)-(W-2*P)/22}" y="14" width="${(W-2*P)/11}" height="${H-42}" fill="var(--warn-soft)"/>`:"").join("");
+  return `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected monthly revenue by month">
+    ${shade}
+    <path d="${d} L${pts[11][0]},${H-28} L${pts[0][0]},${H-28} Z" fill="var(--good-soft)"/>
+    <path d="${d}" fill="none" stroke="var(--good)" stroke-width="2.5"/>
+    <circle cx="${pts[hi][0]}" cy="${pts[hi][1]}" r="4" fill="var(--good)"/><text x="${pts[hi][0]}" y="${pts[hi][1]-8}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--good)">HIGH ${money(max)}</text>
+    <circle cx="${pts[lo][0]}" cy="${pts[lo][1]}" r="4" fill="var(--warn)"/><text x="${pts[lo][0]}" y="${Math.min(pts[lo][1]+16,H-30)}" text-anchor="${lo<2?"start":lo>9?"end":"middle"}" font-size="10" font-weight="600" fill="var(--warn)">LOW ${money(min)}</text>
+    ${MONTHS.map((m,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${m}</text>`).join("")}
+  </svg>`;
+}
+function checklistItems(d,c){
+  const p=c.pool,ck=d.checks||{};
+  const withDist=p.same.filter(x=>has(x.dist));
+  const seasonSet=(d.season||[]).some(v=>n(v)!==100);
+  return [
+    ["Apples to apples",p.same.length?"auto-yes":"auto-no",`Comps match ${brLabel(d.br)}${d.pool==="Yes"?"":", no pools"}. ${p.same.length} comp${p.same.length===1?"":"s"} in range.`],
+    ["75/55 occupancy",p.checked.length?(p.rule==="Yes"?"auto-yes":p.passing.length?"auto-warn":"auto-no"):"auto-no",`${p.passing.length} of ${p.checked.length} comps have ${crit.rule75}+ nights in the next 30 days and ${crit.rule55}+ in days 31–60.`],
+    ["ADR from comps that perform",c.fromComps&&p.use.length?"auto-yes":"auto-no",p.use.length?`Average of ${p.use.length} passing comps ${money(p.avgAdr)}, undercut ${n(crit.undercut)}% → ${money(c.adr)}/night × ${n(crit.nightsAssumed)} nights. Click around present and future dates.`:"No passing comps with a nightly rate yet."],
+    [`Comps within ${n(crit.maxDist)} miles`,!p.same.length?"auto-no":withDist.length===p.same.length?"auto-yes":"auto-warn",withDist.length===p.same.length?"Every comp has a distance in range.":`${p.same.length-withDist.length} comp${p.same.length-withDist.length===1?"":"s"} missing a distance. Comps farther out are left out.`],
+    ["Organic bookings & recent reviews",p.reviews==="Yes"?"auto-yes":p.reviews==="Mixed"?"auto-warn":"auto-no",`Recent reviews: ${p.reviews}. Look for 3–4 reviews a month, especially in slow season. Few reviews? Check VRBO.${p.off?` ${p.off} comp${p.off===1?"":"s"} booked through the off-season.`:""}`],
+    ["Interior matches the comps","manual:interior","Match well-performing comps or look nicer. Curb appeal matters less."],
+    ["Amenities to add",d.amenities?"auto-yes":"manual:amen",d.amenities?esc(d.amenities):"Note pool, game room, hot tub or other ideas in Edit → Deal review notes."],
+    ["Seasonality checked (data.rabbu)",seasonSet?"auto-yes":"manual:rabbu",seasonSet?`Weakest month ${MONTHS[c.worstIdx]}: ${money(c.worst)} profit.`:"Set demand by month in Edit after checking data.rabbu."],
+    [`Profit ≥ ${money(n(crit.minProfit))}/mo`,!c.noRev&&c.profit>=n(crit.minProfit)?"auto-yes":"auto-no",c.noRev?"Needs comps.":`Projected ${money(c.profit)}/mo.`],
+    ["Will it really perform?",d.thoughts?(ck.perform?"auto-yes":"manual:perform"):"manual:perform",d.thoughts?esc(d.thoughts):"Add your thought process in Edit → Deal review notes."],
+  ];
+}
+function checklistHtml(d,c){
+  const items=checklistItems(d,c),ck=d.checks||{};
+  const done=items.filter(([,st])=>st==="auto-yes"||(st.startsWith("manual:")&&ck[st.slice(7)])).length;
+  return `<div class="metric"><h4>Highest &amp; best value checklist · ${done}/10</h4><div class="note">Run this before submitting a deal review. Checks with a box are yours to confirm.</div>
+    <div style="display:grid;gap:8px;font-size:13px">${items.map(([t,st,why],i)=>{const man=st.startsWith("manual:");const k=man?st.slice(7):"";
+      const mark=man?`<input type="checkbox" class="mcheck" data-k="${k}" ${ck[k]?"checked":""} aria-label="${esc(t)}" style="width:auto">`:st==="auto-yes"?'<span class="ok">✓</span>':st==="auto-warn"?'<span style="color:var(--warn);font-weight:600">!</span>':'<span class="x">✕</span>';
+      return `<div style="display:flex;justify-content:flex-start;align-items:start;gap:10px"><span style="width:18px;text-align:center;flex:none">${mark}</span><span style="font-family:var(--body)"><b>${i+1}. ${esc(t)}</b><br><span class="note">${why}</span></span></div>`}).join("")}</div></div>`;
+}
+function ticketText(d,c){
+  const p=c.pool,uc=1-n(crit.undercut)/100;
+  const lo=p.lowAdr?p.lowAdr*uc*c.nights+n(d.cleanFee)*c.stays:0,hi=p.highAdr?p.highAdr*uc*c.nights+n(d.cleanFee)*c.stays:0;
+  const L=[`DEAL REVIEW: ${d.name||"Untitled"} (${d.market}, ${brLabel(d.br)}${d.baths?"/"+d.baths+" ba":""}${d.pool==="Yes"?", pool":""})`,
+  `1) Link: ${d.link||"(add listing link)"}`,
+  `2) ADR: ${money(c.adr)}/night${c.fromComps&&p.use.length?` (avg of ${p.use.length} comps passing 75/55 = ${money(p.avgAdr)}, undercut ${n(crit.undercut)}%), ${c.nights.toFixed(0)} nights/mo`:""}`,
+  `3) Projected revenue: ${lo&&hi&&hi>lo?money(lo)+"–"+money(hi)+"/mo, ":""}${money(c.gross)}/mo base`,
+  `4) Projected profit: ${money(c.profit)}/mo (${c.rating}) · rent ${money(n(d.rent))} · upfront ${money(c.cash)} · break-even ${isFinite(c.months)?c.months.toFixed(1)+" mo":"n/a"}`,
+  `5) Comparables (${p.passing.length}/${p.checked.length} pass 75/55, ${crit.rule75}+ next 30 / ${crit.rule55}+ days 31–60):`];
+  p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).forEach(x=>L.push(`- ${x.link||x.title||"comp"} | ${Math.round(n(x.br))}/${x.baths||"?"} | ${n(x.adr)?money(n(x.adr)):"?"}/night | ${has(x.next30)?n(x.next30):"?"}n next 30, ${has(x.d3160)?n(x.d3160):"?"}n days 31–60${has(x.dist)?" | "+n(x.dist)+"mi":""}${x.recent?" | recent reviews: "+x.recent:""}`));
+  if(d.amenities)L.push(`Amenities to add: ${d.amenities}`);
+  if(d.thoughts)L.push(`Thought process: ${d.thoughts}`);
+  return L.join("\n");
+}
+function distChart(d,p){
+  const max=Math.max(0.5,n(crit.maxDist));
+  const pts=p.brMatch.map(x=>{const g=hasGeo(x)&&hasGeo(d)?geo(d,x):null;return {x,dist:g?g.dist:has(x.dist)?n(x.dist):null,ang:g?g.bearing:null}});
+  const placed=pts.filter(o=>o.dist!=null),missing=pts.length-placed.length;
+  if(!pts.length)return "";
+  const outer=placed.some(o=>o.dist>max)?max*1.3:max*1.08;
+  const exact=placed.filter(o=>o.ang!=null).length;
+  placed.forEach((o,i)=>{if(o.ang==null)o.ang=-Math.PI/2+i*2.39996});
+  const S=360,C=S/2,R=C-34,sc=v=>Math.max(18,Math.min(v,outer)/outer*R);
+  const rings=[];for(let m=1;m<=Math.floor(outer);m++)rings.push(m);if(!rings.includes(max))rings.push(max);
+  const ringSvg=rings.map(m=>`<circle cx="${C}" cy="${C}" r="${sc(m).toFixed(1)}" fill="${m===max?"var(--panel2)":"none"}" fill-opacity="${m===max?0.5:0}" stroke="var(--line)" ${m===max?'stroke-width="1.5"':'stroke-dasharray="3 4"'}/>
+    <text x="${(C+sc(m)*0.707+3).toFixed(1)}" y="${(C+sc(m)*0.707+11).toFixed(1)}" font-size="10" fill="var(--muted)" font-family="var(--mono)">${m} mi${m===max?" limit":""}</text>`).join("");
+  const dots=placed.map(o=>{const r=sc(o.dist),cx=C+r*Math.sin(o.ang),cy=C-r*Math.cos(o.ang),out=o.dist>max;
+    const col=compChecked(o.x)?(compPass(o.x)?"var(--good)":"var(--bad)"):"var(--muted)";const u=safeUrl(o.x.link)||mapUrl(o.x,d.market);
+    const label=n(o.x.adr)?money(n(o.x.adr)):"";const right=cx>=C-0.5?cx<C+R-40:cx<C-R+40;
+    const dot=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${out?"var(--bg)":col}" stroke="${col}" stroke-width="2"><title>${esc((o.x.title||o.x.address||"Comp").slice(0,60))} · ${o.dist.toFixed(2)} mi${label?" · "+label+"/night":""}${out?" · outside the "+max+" mi limit":""}</title></circle>${label?`<text x="${(cx+(right?10:-10)).toFixed(1)}" y="${(cy+4).toFixed(1)}" text-anchor="${right?"start":"end"}" font-size="11" fill="var(--fg)" font-family="var(--mono)" opacity="${out?0.5:1}">${label}</text>`:""}`;
+    return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${dot}</a>`:dot}).join("");
+  const svg=`<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Comps placed by distance from this rental" style="width:100%;max-width:420px;display:block;margin:6px auto">${ringSvg}
+    ${exact?`<text x="${C}" y="12" text-anchor="middle" font-size="10" fill="var(--muted)">N</text>`:""}
+    ${dots}<rect x="${C-8}" y="${C-8}" width="16" height="16" rx="3" fill="var(--brass)" stroke="var(--bg)" stroke-width="2"><title>${esc(d.name||"This rental")}</title></rect></svg>`;
+  const lg=(c,t,hollow)=>`<span class="inline" style="gap:6px"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="${hollow?"none":c}" stroke="${c}" stroke-width="2"/></svg>${t}</span>`;
+  return `<div class="metric"><h4>Comps by distance</h4>
+    <div class="note">Your rental is the gold square. Each dot is a ${brLabel(d.br)} comp, labeled with its nightly rate. Tap a dot to open the listing.</div>${svg}
+    <div class="inline note" style="flex-wrap:wrap;gap:6px 16px;justify-content:center">${lg("var(--good)","Passes 75/55")}${lg("var(--bad)","Fails 75/55")}${lg("var(--muted)","Calendar not checked")}${lg("var(--muted)","Outside "+max+" mi, not counted",true)}</div>
+    <div class="note">${exact===placed.length&&placed.length?"Positions use real map coordinates.":exact?`${exact} of ${placed.length} comps use real map coordinates; the rest are spread around the circle, so only their distance is real.`:"Distance from center is real. Direction is spread out for readability, since these comps have no map coordinates (RentCast adds them)."}${missing?` ${missing} comp${missing>1?"s have":" has"} no distance yet and ${missing>1?"aren't":"isn't"} shown.`:""}</div></div>`;
+}
+function openDeal(id){
+  const d=deals.find(x=>x.id===id);if(!d)return;const c=calc(d);const p=c.pool;
+  const link=safeUrl(d.link);
+  const season=(Array.isArray(d.season)&&d.season.length===12?d.season:Array(12).fill(100)).map(n);
+  const revByMonth=season.map(ix=>{const nt=Math.min(c.nights*ix/100,30),st=nt/Math.max(n(d.nps),1);return c.adr*nt+n(d.cleanFee)*st});
+  const uc=1-n(crit.undercut)/100;const lowRev=c.fromComps&&p.lowAdr?p.lowAdr*uc*c.nights+n(d.cleanFee)*c.stays:0, highRev=c.fromComps&&p.highAdr?p.highAdr*uc*c.nights+n(d.cleanFee)*c.stays:0;
+  const expenses=c.fixed-n(d.rent)+c.perStay+c.airbnbFee;
+  const bmax=Math.max(c.gross,1);
+  const brk=[["Projected revenue",c.gross,"var(--good)",""],["Long-term rent",n(d.rent),"var(--bad)","−"],["Expenses",expenses,"var(--bad)","−"],["Net profit",c.profit,"var(--fg)",""]];
+  sheet.innerHTML=`<div class="sheet">
+    <div class="sheet-head">
+      <div><div class="eyebrow">${esc(d.market||"Deal card")} · ${brLabel(d.br)}${d.baths?" / "+esc(d.baths)+" ba":""}</div><h2>${esc(d.name||"Untitled rental")}</h2>
+        <div class="note">${d.landlord?"Landlord: "+esc(d.landlord)+" · ":""}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">View listing</a>`:"No listing link"}${mapUrl(d,d.market)?` · <a href="${esc(mapUrl(d,d.market))}" target="_blank" rel="noopener">View on map</a>`:""}${routeUrl(d,p.same)?` · <a href="${esc(routeUrl(d,p.same))}" target="_blank" rel="noopener">Comps on map</a>`:""}</div></div>
+      <div class="acts"><select id="stSel" aria-label="Status" style="width:auto">${STATUSES.map(s=>`<option ${s===d.status?"selected":""}>${s}</option>`).join("")}</select>
+        <button id="editBtn">Edit</button><button id="closeBtn" class="ghost">Close</button></div>
+    </div>
+    <div class="hero">${photo(d)}
+      <div class="verdict">
+        <div class="chips"><span class="chip ${c.rk}">${c.rating}</span><span class="chip ${ruleKey(p.rule)}">75/55: ${esc(p.rule)}</span>${score(c)?`<span class="chip ${scoreCls(score(c).total)}">Score ${score(c).total}/100</span>`:""}${c.overBudget?'<span class="chip no">Over budget</span>':""}<span class="chip status">${esc(d.status)}</span></div>
+        <div><div class="note">Projected monthly revenue</div><div class="big" style="font-size:26px">${c.noRev?"Needs comps":lowRev&&highRev&&highRev>lowRev?money(lowRev)+"–"+money(highRev):money(c.gross)}</div></div>
+        <div><div class="note">Monthly profit</div><div class="big ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</div></div>
+        <div class="lines">
+          <div><span>${c.method==="hph"?"Per-stay check (stricter)":"HPH calculator method"}</span><span>${c.noRev?"—":money(c.altProfit)+"/mo"}</span></div>
+          <div><span>Built on</span><span>${money(c.adr)}/night × ${c.nights.toFixed(1)} nights</span></div>
+          <div><span>Yearly profit</span><span>${money(c.yearly)}</span></div>
+          <div><span>First-year profit after setup</span><span>${money(c.firstYear)}</span></div>
+          <div><span>Nights needed to cover costs</span><span>${isFinite(c.nightsNeeded)?c.nightsNeeded.toFixed(1):"—"} / mo</span></div>
+        </div>
+        ${d.nextStep?`<div class="note"><b>Next step:</b> ${esc(d.nextStep)}</div>`:""}
+      </div></div>
+
+    ${score(c)?`<details class="metric" style="padding:14px 16px"><summary>Why it scores ${score(c).total}/100</summary><div class="brk" style="margin-top:10px">${score(c).parts.map(([l,w,v,why])=>`<span>${l}</span><div class="bar" title="${esc(why)}"><i style="width:${v*100}%;background:${v>=0.66?"var(--good)":v>=0.33?"var(--warn)":"var(--bad)"}"></i></div><span class="amt">${Math.round(w*v)} / ${w}</span><span></span><span class="note" style="grid-column:2/4">${esc(why)}</span>`).join("")}</div></details>`:""}
+    <div class="metric"><h4>Profit breakdown</h4><div class="note">From projected monthly revenue down to what lands in your pocket.</div>
+      <div class="brk">${brk.map(([l,v,col,s])=>`<span>${l}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,Math.abs(v)/bmax*100))}%;background:${col}"></i></div><span class="amt ${s?"neg":l==="Net profit"&&v>0?"pos":""}">${s}${money(Math.abs(v))}</span>`).join("")}</div></div>
+
+    <div class="grid8">
+      <div class="metric span2"><h4>Every expense itemized</h4>
+        <div class="lines"><div class="tot" style="border:0;padding:0;margin:0"><span>Monthly expenses</span><span>${money(c.fixed+c.perStay+c.airbnbFee)}/mo</span></div>
+          ${c.fixedLines.filter(([,v])=>v).map(([k,v])=>`<div><span>${k}</span><span>${money(v)}</span></div>`).join("")}
+          <div><span>Cleaning (${c.method==="hph"?"HPH: once a month":c.stays.toFixed(1)+" stays"})</span><span>${money(n(d.cleanCost)*c.cleanN)}</span></div><div><span>Supplies</span><span>${money(n(d.supplies)*c.cleanN)}</span></div><div><span>Airbnb fee (${n(d.feePct)}%)</span><span>${money(c.airbnbFee)}</span></div>
+          <div class="note">Cleaning fees are paid by guests and are counted in revenue.</div></div></div>
+      <div class="metric span2"><h4>Upfront to launch</h4><div class="v">${money(c.cash)}</div>
+        <div class="lines"><div><span>Furnishings & setup</span><span>${money(n(d.furniture))}</span></div><div><span>Other startup</span><span>${money(n(d.otherStartup))}</span></div><div><span>First month & deposit</span><span>${money(n(d.rent)+n(d.deposit))}</span></div>
+          <div class="tot"><span>Recoup upfront costs in</span><span>${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</span></div></div></div>
+    </div>
+
+    <details class="metric" style="padding:14px 16px"><summary>Model a scenario · adjust upfront</summary>
+      <div class="note" style="margin:6px 0 10px">Planning a bigger setup? Add it here to see how break-even shifts. Nothing here is saved.</div>
+      <div class="scen">
+        <div style="display:grid;gap:8px"><div class="eyebrow">Backyard</div>
+          <label class="opt"><input type="radio" name="yard" value="0" checked> None</label>
+          <label class="opt"><input type="radio" name="yard" value="3000"> No pool <span class="note">+$3,000</span></label>
+          <label class="opt"><input type="radio" name="yard" value="5000"> With pool <span class="note">+$5,000</span></label>
+          <label class="opt"><input type="checkbox" id="gameRoom" value="5000"> Game room <span class="note">+$5,000</span></label></div>
+        <div class="fgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="eyebrow" style="grid-column:1/-1">Extras (one-off)</div>
+          ${["Appliances","Patio","Hot tub","Misc"].map((l,i)=>`<label for="sx${i}">${l}<input id="sx${i}" class="sx" type="number" min="0" step="100" value="0"></label>`).join("")}</div>
+      </div>
+      <div class="scen-out" style="margin-top:12px"><span>Baseline <b class="num">${money(c.beBase)}</b></span><span id="scenOut"></span></div>
+    </details>
+
+    <div class="metric"><h4>Priced by season</h4><div class="note">Projected revenue by month. Shaded months are the slow season (demand under 90).</div>${c.noRev?`<div class="note">Add comps to see the curve.</div>`:curveSvg(revByMonth,season)}
+      <div class="note">${c.noRev?"":c.worst>=0?`Slow-season proof: still ${money(c.worst)} profit in ${MONTHS[c.worstIdx]}, the weakest month.`:`Loses ${money(-c.worst)} in ${MONTHS[c.worstIdx]}. Keep a reserve or negotiate the rent.`}${d.slowNotes?" "+esc(d.slowNotes):""}</div></div>
+
+    ${distChart(d,p)}
+    <div class="metric"><h4>Evidence of performance</h4>
+      <div class="note">${p.passing.length} of ${p.same.length} ${brLabel(d.br)} comps in ${esc(d.market)} clear the 75/55 rule.${p.off?` ${p.off} booked through the off-season.`:""} Recent reviews: ${esc(p.reviews)}.</div>
+      ${p.ceiling&&c.adr&&p.ceiling>c.adr*1.05?`<div class="callout"><b>Upside ceiling.</b> The strongest operators here are running <b>${money(p.ceiling)}/night</b>, vs the ${money(c.adr)}/night this projection is built on. Treat it as the top end, not the plan.</div>`:""}
+      ${p.same.length?`<div class="table-wrap"><table class="ev" style="min-width:820px"><thead><tr><th>Listing</th><th class="r">Dist</th><th>BR/BA</th><th class="r">Nightly</th><th>Next 30 days</th><th>Days 31–60</th><th>Reviews</th><th>Off-season</th><th>Passes</th><th>Map</th></tr></thead><tbody>${
+        p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).map(x=>{const u=safeUrl(x.link);const a=has(x.next30)?n(x.next30):null,b=has(x.d3160)?n(x.d3160):null;
+          const pa=a!=null&&a>=crit.rule75,pb=b!=null&&b>=crit.rule55;
+          return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc((x.title||u).slice(0,34))}</a>`:esc((x.title||"Comp").slice(0,34))}</td><td class="r num">${compDist(x,d)!=null?compDist(x,d).toFixed(2)+"mi":"—"}</td><td>${Math.round(n(x.br))}/${esc(x.baths||"–")}</td><td class="r num"><b>${n(x.adr)?money(n(x.adr)):"—"}</b></td>
+          <td>${a==null?"—":`<span class="mini ${pa?"":"fail"}"><i><b style="width:${Math.min(100,a/30*100)}%"></b></i><span class="num">${Math.round(a/30*100)}% · ${a}n</span></span>`}</td>
+          <td>${b==null?"—":`<span class="mini ${pb?"":"fail"}"><i><b style="width:${Math.min(100,b/30*100)}%"></b></i><span class="num">${Math.round(b/30*100)}% · ${b}n</span></span>`}</td>
+          <td>${x.recent==="Yes"?`fresh${x.lastReview?" · "+esc(x.lastReview):""}`:x.recent==="No"?"stale":x.lastReview?esc(x.lastReview):"—"}</td>
+          <td>${x.offSeason==="Yes"?'<span class="ok">✓</span>':x.offSeason==="No"?'<span class="x">✕</span>':"—"}</td>
+          <td>${compChecked(x)?(compPass(x)?'<span class="ok">✓</span>':'<span class="x">✕</span>'):"—"}</td><td>${mapUrl(x,d.market)?`<a href="${esc(mapUrl(x,d.market))}" target="_blank" rel="noopener">Map</a>`:"—"}</td></tr>`}).join("")}</tbody></table></div>`
+      :`<div class="note">No ${brLabel(d.br)} comps in this market yet. Add them on the Market scan.</div>`}</div>
+
+    ${checklistHtml(d,c)}
+    <div class="metric"><h4>Deal review ticket</h4><div class="note">The 5 items the HPH deal-review ticket asks for, ready to paste into Discord.</div>
+      <textarea id="ticketTxt" rows="12" readonly class="num" style="font-size:12px">${esc(ticketText(d,c))}</textarea>
+      <div class="inline"><button id="copyTicket" class="primary">Copy deal review</button><span id="copyMsg" class="note"></span></div></div>
+    ${d.notes?`<div class="metric"><h4>Notes</h4><div style="white-space:pre-wrap">${esc(d.notes)}</div></div>`:""}
+    <details><summary>Landlord pitch points</summary><ul class="pitch">${PITCH.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>
+  </div>`;
+  $("#closeBtn").onclick=()=>sheet.close();
+  $("#editBtn").onclick=()=>openDealForm(d);
+  $("#stSel").onchange=async e=>{try{await db.doc("deals/"+d.id).update({status:e.target.value,updatedAt:Date.now()});toast("Status updated")}catch(err){toast(writeErr(err))}};
+  const scen=()=>{const yard=n((sheet.querySelector('input[name="yard"]:checked')||{}).value),gr=$("#gameRoom").checked?5000:0;
+    const extra=yard+gr+[...sheet.querySelectorAll(".sx")].reduce((a,i)=>a+Math.max(0,n(i.value)),0);
+    const up=c.beBase+extra;$("#scenOut").innerHTML=`New upfront <b class="num">${money(up)}</b> · break-even <b class="num">${!c.noRev&&c.profit>0?(up/c.profit).toFixed(1)+" mo":"—"}</b>`};
+  sheet.querySelector(".scen").addEventListener("input",scen);scen();
+  $("#copyTicket").onclick=async()=>{const t=$("#ticketTxt");try{await navigator.clipboard.writeText(t.value);$("#copyMsg").textContent="Copied. Paste it into your deal-review ticket."}catch(e){t.focus();t.select();$("#copyMsg").textContent="Text selected. Press Copy on your keyboard."}};
+  sheet.querySelectorAll(".mcheck").forEach(cb=>cb.onchange=async()=>{const checks={...(d.checks||{}),[cb.dataset.k]:cb.checked};try{await db.doc("deals/"+d.id).update({checks,updatedAt:Date.now()});d.checks=checks}catch(err){cb.checked=!cb.checked;toast(writeErr(err))}});
+  show();
+}
+
+/* ---------- deal form ---------- */
+const F=(k,label,type="money",hint="")=>({k,label,type,hint});
+const GROUPS=[
+  ["Property",[F("name","Address / area","text"),F("market","Market","text"),F("br","Bedrooms","num"),F("baths","Baths","text"),F("link","Rental listing link","url"),F("landlord","Landlord / contact","text"),F("nextStep","Next step","text")]],
+  ["Rent & startup",[F("rent","Monthly rent"),F("deposit","Security deposit"),F("furniture","Furniture & setup","money","2 BR ≈ $10–12K, +$2–4K per extra bedroom"),F("otherStartup","Other startup","money","Washer/dryer/fridge ≈ $2K · patio ≈ $1.5–2K")]],
+  ["Monthly costs",[F("utilities","Utilities"),F("internet","Internet / cable"),F("insurance","Insurance","money","AirCover is free; Proper.Insure adds a layer"),F("software","Software"),F("otherMonthly","Parking / other")]],
+  ["Revenue",[F("nps","Avg nights per stay","num"),F("cleanFee","Cleaning fee you charge / stay"),F("cleanCost","Your cleaning cost / stay","money","2 BR $120–140 · 3 BR $160–180 · 4 BR $180–200"),F("supplies","Supplies / stay"),F("feePct","Airbnb host fee %","num"),F("adr","Your nightly rate","money","Used only with your own numbers"),F("nights","Your nights / month","num","Used only with your own numbers")]],
+];
+function inputFor(f,v){const id="f_"+f.k,t=f.type==="text"?"text":f.type==="url"?"url":"number";
+  return `<label for="${id}">${f.label}${f.hint?` <small>${esc(f.hint)}</small>`:""}<input id="${id}" name="${f.k}" type="${t}" ${t==="number"?'step="any" inputmode="decimal"':""} value="${esc(v??"")}"></label>`}
+function openDealForm(d){
+  const isNew=!d||!d.id; d={...BLANK,market,...(d||{})}; if(!(d.season&&d.season.length===12))d.season=BLANK.season.slice();
+  let photoId=d.photoId||"";
+  sheet.innerHTML=`<div class="sheet">
+    <div class="sheet-head"><div><div class="eyebrow">${isNew?"New rental":"Edit deal"}</div><h2>${isNew?"Enter a rental":esc(d.name||"Untitled")}</h2></div><div class="acts"><button type="button" id="fClose" class="ghost">Cancel</button></div></div>
+    <form id="dealForm" novalidate>
+      ${GROUPS.map(([g,fs])=>`<fieldset><legend>${g}</legend>
+        ${g==="Revenue"?`<label for="f_rev">Where revenue comes from<select id="f_rev" name="revMode"><option value="comps" ${d.revMode!=="manual"?"selected":""}>Market comps that pass 75/55 (recommended)</option><option value="manual" ${d.revMode==="manual"?"selected":""}>My own nightly rate and nights</option></select></label>`:""}
+        <div class="fgrid">${fs.map(f=>inputFor(f,d[f.k])).join("")}
+        ${g==="Property"?`<label for="f_pool">Pool<select id="f_pool" name="pool">${["No","Yes"].map(o=>`<option ${d.pool===o?"selected":""}>${o}</option>`).join("")}</select></label><label for="f_status">Status<select id="f_status" name="status">${STATUSES.map(s=>`<option ${s===d.status?"selected":""}>${s}</option>`).join("")}</select></label>`:""}</div>
+        ${g==="Property"&&assets?`<div class="inline"><label for="photoIn" style="display:flex;gap:8px;align-items:center">Property photo<input id="photoIn" type="file" accept="image/*" style="width:auto"></label><span id="photoMsg" class="note">${photoId?"Photo attached.":""}</span></div>`:""}
+      </fieldset>`).join("")}
+      <fieldset><legend>Seasonality</legend><div class="note">Demand by month, 100 = a normal month, 70 = 30% fewer nights.</div>
+        <div class="mgrid">${MONTHS.map((m,i)=>`<label for="s_${i}">${m}<input id="s_${i}" name="s_${i}" type="number" step="1" value="${esc(d.season[i])}"></label>`).join("")}</div>
+        <label for="f_slow">Slow-season notes<input id="f_slow" name="slowNotes" value="${esc(d.slowNotes)}"></label></fieldset>
+      <fieldset><legend>Deal review notes</legend>
+        <label for="f_amen">Amenities you could add to raise occupancy or rate <small>checklist #7</small><textarea id="f_amen" name="amenities" rows="2">${esc(d.amenities)}</textarea></label>
+        <label for="f_thought">Will it perform? Your thought process <small>checklist #10</small><textarea id="f_thought" name="thoughts" rows="3">${esc(d.thoughts)}</textarea></label>
+        <label for="f_notes">Other notes for the team<textarea id="f_notes" name="notes" rows="2">${esc(d.notes)}</textarea></label></fieldset>
+      <div class="form-acts"><div id="delZone">${isNew?"":`<button type="button" id="delBtn" class="ghost neg">Delete deal</button>`}</div>
+        <div class="inline"><span id="livePreview" class="note num"></span><button type="submit" class="primary">${isNew?"Save rental":"Save changes"}</button></div></div>
+    </form></div>`;
+  const form=$("#dealForm");
+  const read=()=>{const fd=new FormData(form),o={};
+    GROUPS.flatMap(g=>g[1]).forEach(f=>{const v=fd.get(f.k);o[f.k]=f.type==="text"||f.type==="url"?norm(v):n(v)});
+    o.status=fd.get("status");o.pool=fd.get("pool")||"No";o.amenities=String(fd.get("amenities")||"");o.thoughts=String(fd.get("thoughts")||"");o.checks=d.checks||{};o.revMode=fd.get("revMode");o.slowNotes=String(fd.get("slowNotes")||"");o.notes=String(fd.get("notes")||"");
+    o.season=MONTHS.map((_,i)=>n(fd.get("s_"+i)));o.photoId=photoId;
+    ["source","rcId","sqft","listedDate","zip"].forEach(k=>{if(d[k]!=null)o[k]=d[k]});if(hasGeo(d)&&norm(d.name)===o.name){o.lat=d.lat;o.lng=d.lng}return o};
+  const preview=()=>{const c=calc(read());$("#livePreview").textContent=c.noRev?"Needs comps or your own rate":`${money(c.profit)}/mo · ${isFinite(c.months)?c.months.toFixed(1)+" mo to break even":"no break-even"} · ${c.rating}`};
+  form.addEventListener("input",preview);preview();
+  $("#fClose").onclick=()=>{isNew?sheet.close():openDeal(d.id)};
+  if(!isNew)$("#delBtn").onclick=()=>{$("#delZone").innerHTML=`<span class="inline"><span class="note">Delete this deal for everyone?</span><button type="button" id="delYes" class="ghost neg">Delete</button><button type="button" id="delNo" class="ghost">Keep</button></span>`;
+    $("#delNo").onclick=()=>openDealForm(d);$("#delYes").onclick=async()=>{try{await db.doc("deals/"+d.id).delete();sheet.close();toast("Deal deleted")}catch(err){toast(writeErr(err))}}};
+  const pIn=$("#photoIn");
+  if(pIn)pIn.onchange=async()=>{const f=pIn.files[0];if(!f)return;$("#photoMsg").textContent="Uploading…";
+    try{const r=await assets.upload(f);photoId=r.id;$("#photoMsg").textContent="Photo attached."}catch(err){$("#photoMsg").textContent="Upload failed. Try a smaller JPG or PNG."}};
+  form.onsubmit=async e=>{e.preventDefault();if(!db){toast("Open this page signed in to save.");return}
+    const o=read();if(!o.name){toast("Add an address or area first.");return}if(!o.market){toast("Add the market.");return}
+    o.updatedAt=Date.now();
+    try{if(isNew){o.createdAt=Date.now();await db.collection("deals").doc().set(o);market=o.market;save("esc.market",market);sheet.close();toast("Rental saved")}
+      else{await db.doc("deals/"+d.id).set({...o,createdAt:d.createdAt||Date.now()});pendingOpen=d.id;toast("Changes saved")}}catch(err){toast(writeErr(err))}};
+  show();
+}
+let pendingOpen=null;
+
+/* ---------- comp form ---------- */
+function openCompForm(c){
+  const isNew=!c||!c.id; c={market,title:"",link:"",br:2,baths:"",dist:"",adr:"",rating:"",reviews:"",next30:"",d3160:"",recent:"",lastReview:"",offSeason:"",...(c||{})};
+  sheet.innerHTML=`<div class="sheet"><div class="sheet-head"><div><div class="eyebrow">${esc(c.market||market)}</div><h2>${isNew?"Add a comp":"Edit comp"}</h2></div><div class="acts"><button id="cClose" class="ghost">Cancel</button></div></div>
+    <form id="compForm" novalidate><fieldset><legend>Airbnb listing</legend><div class="fgrid">
+      <label for="c_title">Listing title<input id="c_title" name="title" value="${esc(c.title)}"></label>
+      <label for="c_link">Airbnb link<input id="c_link" name="link" type="url" value="${esc(c.link)}"></label>
+      <label for="c_addr">Address or cross streets <small>for the map link</small><input id="c_addr" name="address" value="${esc(c.address||"")}"></label>
+      <label for="c_market">Market<input id="c_market" name="market" value="${esc(c.market)}"></label>
+      <label for="c_br">Bedrooms<input id="c_br" name="br" type="number" value="${esc(c.br)}"></label>
+      <label for="c_adr">Nightly rate (before fees)<input id="c_adr" name="adr" type="number" step="any" value="${esc(c.adr)}"></label>
+      <label for="c_rating">Rating<input id="c_rating" name="rating" type="number" step="0.01" value="${esc(c.rating)}"></label>
+      <label for="c_reviews">Review count<input id="c_reviews" name="reviews" type="number" value="${esc(c.reviews)}"></label>
+      <label for="c_baths">Baths<input id="c_baths" name="baths" value="${esc(c.baths)}"></label>
+      <label for="c_dist">Distance from your rental (mi)<input id="c_dist" name="dist" type="number" step="0.01" value="${esc(c.dist)}"></label>
+      <label for="c_last">Newest review date<input id="c_last" name="lastReview" placeholder="e.g. Jul 26" value="${esc(c.lastReview)}"></label>
+      <label for="c_pool">Pool<select id="c_pool" name="pool"><option value="">—</option>${["No","Yes"].map(o=>`<option ${c.pool===o?"selected":""}>${o}</option>`).join("")}</select></label>
+      <label for="c_off">Booked in the off-season? <small>2+ reviews in the slow months</small><select id="c_off" name="offSeason"><option value="">—</option>${["Yes","No"].map(o=>`<option ${c.offSeason===o?"selected":""}>${o}</option>`).join("")}</select></label>
+      <label for="c_recent">Recent reviews (last few weeks)?<select id="c_recent" name="recent"><option value="">—</option>${["Yes","Mixed","No"].map(o=>`<option ${c.recent===o?"selected":""}>${o}</option>`).join("")}</select></label>
+    </div></fieldset>
+    <fieldset><legend>75/55 check</legend><div class="note">Open the comp's calendar and count nights already booked (crossed-out dates), counting from today.</div><div class="fgrid">
+      <label for="c_n30">Booked in next 30 days <small>needs ${crit.rule75}+</small><input id="c_n30" name="next30" type="number" value="${esc(c.next30)}"></label>
+      <label for="c_d60">Booked in days 31–60 <small>needs ${crit.rule55}+</small><input id="c_d60" name="d3160" type="number" value="${esc(c.d3160)}"></label></div></fieldset>
+    <div class="form-acts"><div id="cDel">${isNew?"":`<button type="button" id="cDelBtn" class="ghost neg">Delete comp</button>`}</div><button class="primary" type="submit">${isNew?"Save comp":"Save changes"}</button></div></form></div>`;
+  $("#cClose").onclick=()=>sheet.close();
+  if(!isNew)$("#cDelBtn").onclick=()=>{$("#cDel").innerHTML=`<span class="inline"><span class="note">Delete this comp?</span><button type="button" id="cYes" class="ghost neg">Delete</button></span>`;$("#cYes").onclick=async()=>{try{await db.doc("comps/"+c.id).delete();sheet.close();toast("Comp deleted")}catch(err){toast(writeErr(err))}}};
+  $("#compForm").onsubmit=async e=>{e.preventDefault();if(!db){toast("Open this page signed in to save.");return}
+    const fd=new FormData(e.target),o={};["title","link","address","market","recent","baths","lastReview","offSeason","pool"].forEach(k=>o[k]=norm(fd.get(k)));
+    ["br","dist","adr","rating","reviews","next30","d3160"].forEach(k=>{const v=fd.get(k);o[k]=v===""?"":n(v)});
+    if(!o.market){toast("Add the market.");return}o.updatedAt=Date.now();
+    try{if(isNew){o.createdAt=Date.now();await db.collection("comps").doc().set(o)}else{const keep={};["lat","lng","source"].forEach(k=>{if(c[k]!=null&&norm(c.address)===o.address)keep[k]=c[k]});await db.doc("comps/"+c.id).set({...keep,...o,createdAt:c.createdAt||Date.now()})}sheet.close();toast("Comp saved")}catch(err){toast(writeErr(err))}};
+  show();
+}
+
+/* ---------- bulk intake: paste or screenshots, read by Claude, reviewed before saving ---------- */
+function openIntake(kind){
+  if(!market){toast("Add a market first.");return}
+  const isR=kind==="rentals";
+  sheet.innerHTML=`<div class="sheet"><div class="sheet-head"><div><div class="eyebrow">${esc(market)}</div><h2>${isR?"Add rentals":"Add comps"}</h2>
+      <div class="note">${isR?"Paste listing text from Zillow, Apartments.com or a spreadsheet, or add screenshots of listings. Claude pulls out address, bedrooms and rent.":"Add screenshots of Airbnb listings, ideally with the calendar open. Claude pulls out the nightly rate, rating, reviews and booked nights."}</div></div>
+      <div class="acts"><button id="iClose" class="ghost">Cancel</button></div></div>
+    ${sample?`<fieldset><legend>Source</legend>
+      ${isR?`<label for="pasteIn">Paste listings<textarea id="pasteIn" rows="6" placeholder="123 Main St, Hoboken NJ · 2 bd 2 ba · $4,200/mo&#10;456 Park Ave · 3 bd · $5,100"></textarea></label>`:""}
+      <label for="shotsIn">Screenshots <small>up to ${imgMax||"a few"} at a time</small><input id="shotsIn" type="file" accept="image/*" multiple></label>
+      ${isR?"":`<div class="note">Calendar counts are from today (${new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"})}). Check them: crossed-out dates are booked.</div>`}
+      <div class="inline"><button id="readBtn" class="primary">Read with Claude</button><span id="readMsg" class="note"></span></div></fieldset>`
+      :`<div class="banner">Reading text and screenshots needs Claude, which isn't available in this view. Use "Enter one by hand" instead.</div>`}
+    <div id="reviewBox"></div></div>`;
+  $("#iClose").onclick=()=>sheet.close();
+  if(sample)$("#readBtn").onclick=async()=>{
+    const txt=isR?norm($("#pasteIn").value):"";const files=[...$("#shotsIn").files].slice(0,imgMax||5);
+    if(!txt&&!files.length){$("#readMsg").textContent="Paste some text or choose screenshots first.";return}
+    $("#readBtn").disabled=true;$("#readMsg").textContent="Reading…";
+    const today=new Date().toISOString().slice(0,10);
+    const prompt=isR?`You extract long-term rental listings for an Airbnb rental-arbitrage team in ${market}.
+From the pasted text and/or screenshots, return ONLY JSON: {"items":[{"address":string,"br":number,"baths":string,"rent":number,"deposit":number|null,"link":string}]}.
+"br" is bedrooms (0 for studio). "rent" is monthly rent in dollars. "link" only if a full https URL is shown, else "". Skip anything that is not a rental listing with a rent.
+PASTED TEXT:
+${txt.slice(0,30000)||"(none)"}`
+      :`You extract Airbnb listings for an Airbnb rental-arbitrage team in ${market}. Today is ${today}.
+From each screenshot, return ONLY JSON: {"items":[{"title":string,"br":number,"baths":string,"adr":number|null,"rating":number|null,"reviews":number|null,"next30":number|null,"d3160":number|null,"recent":"Yes"|"Mixed"|"No"|null,"lastReview":string,"offSeason":"Yes"|"No"|null,"pool":"Yes"|"No","link":string}]}.
+"adr" is the nightly price before fees: if only a total for N nights is shown, divide by N. "next30" is how many of the next 30 nights from today are booked (crossed out / unavailable) on the calendar; "d3160" the same for days 31–60. Use null when the calendar for that window is not visible. "recent" is "Yes" if the newest reviews shown are within about the last month; "lastReview" is the newest review date shown, like "Jul 26". "pool" is "Yes" if the listing shows a pool, else "No". "offSeason" is "Yes" if at least 2 visible reviews are dated in the slow months (usually Nov–Jan), "No" if reviews are visible but none are, else null. "br" is bedrooms.`;
+    try{
+      const r=await sample.json(prompt,{images:files.length?files:undefined,modelTier:"default"});
+      const items=(r&&Array.isArray(r.items)?r.items:[]).slice(0,40);
+      if(!items.length){$("#readMsg").textContent="Nothing found. Try clearer screenshots or paste more of the listing text.";$("#readBtn").disabled=false;return}
+      $("#readMsg").textContent=`Found ${items.length}. Check the numbers, then save.`;
+      renderReview(kind,items);
+    }catch(err){$("#readMsg").textContent=err&&err.code==="not_granted"?"Reading with Claude is turned off for this page.":err&&err.code==="rate_limited"?"Too many requests. Wait a minute and try again.":"Couldn't read that. Try fewer screenshots at a time.";}
+    $("#readBtn").disabled=false;
+  };
+  show();
+}
+function renderReview(kind,items){
+  const isR=kind==="rentals";
+  const cols=isR?[["address","Address","text"],["br","BR","number"],["baths","Baths","text"],["rent","Rent","number"],["link","Link","url"]]
+    :[["title","Title","text"],["br","BR","number"],["baths","BA","text"],["dist","Dist mi","number"],["adr","Nightly","number"],["rating","Rating","number"],["reviews","Reviews","number"],["next30","Next 30","number"],["d3160","31–60","number"],["recent","Recent","text"],["lastReview","Newest review","text"],["offSeason","Off-season","text"],["pool","Pool","text"],["link","Link","url"]];
+  $("#reviewBox").innerHTML=`<fieldset><legend>Check before saving</legend><div class="table-wrap review-table"><table style="min-width:${isR?640:1200}px"><thead><tr><th>Keep</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${
+    items.map((it,i)=>`<tr data-i="${i}"><td><input type="checkbox" class="keep" checked aria-label="Keep row ${i+1}" style="width:auto"></td>${cols.map(([k,,t])=>`<td><input data-k="${k}" type="${t}" ${t==="number"?'step="any"':""} value="${esc(it[k]??"")}" aria-label="${k} row ${i+1}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="form-acts"><span class="note">${isR?"Deposit, furniture and cleaning start from the calculator's rules of thumb. Edit any deal later.":"Comps without booked nights won't count toward 75/55 until you fill them in."}</span><button id="saveAll" class="primary">Save to ${esc(market)}</button></div></fieldset>`;
+  $("#saveAll").onclick=async()=>{if(!db){toast("Open this page signed in to save.");return}
+    const rows=[...document.querySelectorAll("#reviewBox tbody tr")].filter(tr=>tr.querySelector(".keep").checked).map(tr=>{const o={};tr.querySelectorAll("input[data-k]").forEach(inp=>o[inp.dataset.k]=inp.type==="number"?(inp.value===""?"":n(inp.value)):norm(inp.value));return o});
+    if(!rows.length){toast("Nothing selected.");return}
+    $("#saveAll").disabled=true;let ok=0;
+    for(const o of rows){try{
+      if(isR){if(!o.address)continue;const rent=n(o.rent),br=n(o.br);
+        await db.collection("deals").doc().set({...BLANK,...defaultsFor(br,rent),name:o.address,market,br,baths:o.baths,rent,link:o.link,status:"Running numbers",createdAt:Date.now(),updatedAt:Date.now()});}
+      else{const yn=v=>["Yes","No"].includes(v)?v:"";await db.collection("comps").doc().set({market,title:o.title,link:o.link,br:n(o.br),baths:o.baths,dist:o.dist,lastReview:o.lastReview,offSeason:yn(o.offSeason),pool:yn(o.pool),adr:o.adr,rating:o.rating,reviews:o.reviews,next30:o.next30,d3160:o.d3160,recent:["Yes","Mixed","No"].includes(o.recent)?o.recent:"",createdAt:Date.now(),updatedAt:Date.now()});}
+      ok++;}catch(err){toast(writeErr(err));break}}
+    sheet.close();toast(`Saved ${ok} ${isR?"rental":"comp"}${ok===1?"":"s"}`);
+  };
+}
+
+/* ---------- criteria ---------- */
+function openCriteria(){
+  const C=[["bangerProfit","BANGER: monthly profit at least"],["greatProfit","GREAT DEAL: at least"],["decentProfit","DECENT DEAL: at least"],["smallProfit","Small money: at least"],["minProfit","Top list: minimum monthly profit"],["maxMonths","Top list: break even within (months)"],["rule75","75 rule: comp nights booked, next 30 days"],["rule55","55 rule: comp nights booked, days 31–60"],["undercut","Undercut comps' nightly rate by (%)"],["nightsAssumed","Nights booked per month to assume"],["maxDist","Comps must be within (miles)"],["maxUpfront","Startup budget: max upfront ($, 0 = no limit)"]];
+  sheet.innerHTML=`<div class="sheet"><div class="sheet-head"><div><div class="eyebrow">Shared with the team</div><h2>Deal criteria</h2></div><div class="acts"><button id="kClose" class="ghost">Cancel</button></div></div>
+    <form id="critForm"><fieldset><legend>Profit method</legend><label for="k_method">How cleaning is counted<select id="k_method" name="method"><option value="hph" ${crit.method!=="stay"?"selected":""}>HPH calculator: cleaning fee and cost once a month (matches deal reviews)</option><option value="stay" ${crit.method==="stay"?"selected":""}>Per stay: on every stay (stricter, matches your Deal Calculator sheet)</option></select></label></fieldset>
+    <fieldset><legend>Filters</legend><div class="fgrid">${C.map(([k,l])=>`<label for="k_${k}">${l}<input id="k_${k}" name="${k}" type="number" step="any" value="${esc(crit[k])}"></label>`).join("")}</div>
+    <div class="note">Defaults follow the HPH Highest &amp; Best Value checklist: undercut 5–10%, assume 28 nights at the lowest rate that stays 100% booked, comps within 1–3 miles, $3,000/mo minimum. Ratings follow the HPH calculator: BANGER $5K+, GREAT $3K+, DECENT $2K+, Small money $1K+, else Nope. Your sheet uses 15 nights for the 55 rule; the checklist says 16.</div></fieldset>
+    <fieldset><legend>Territory</legend><label for="k_terr">Markets in your territory <small>one per line, City, ST</small><textarea id="k_terr" name="territory" rows="8">${esc((crit.territory||[]).join("\n"))}</textarea></label></fieldset>
+    <fieldset><legend>Data sources</legend><div class="note">Now: free. Rentals and comps go in by hand, by paste or by screenshot. Planned later: the RentCast Foundation API ($74/mo) to pull rental listings automatically, and AirDNA or BNBCalc to pull Airbnb comps.</div></fieldset>
+    <div class="form-acts"><span></span><button class="primary" type="submit">Save criteria</button></div></form></div>`;
+  $("#kClose").onclick=()=>sheet.close();
+  $("#critForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),o={};C.forEach(([k])=>o[k]=n(fd.get(k)));o.method=fd.get("method")==="stay"?"stay":"hph";o.territory=String(fd.get("territory")||"").split(/\n+/).map(norm).filter(Boolean);
+    if(!db){crit=o;render();sheet.close();return}
+    try{await db.doc("config/criteria").set(o);sheet.close();toast("Criteria saved")}catch(err){toast(writeErr(err))}};
+  show();
+}
+function writeErr(err){
+  if(err&&err.code==="invalid_argument")return "You can view this page but not change it. Ask the owner for Contributor access.";
+  if(err&&err.code==="quota_exceeded")return "Storage is full. Delete old deals or comps to make room.";
+  return "Couldn't save. Check your connection and try again.";
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest(".tabs button");if(t){tab=t.dataset.tab;save("esc.tab",tab);render();return}
+  const mk=e.target.closest(".mkt");if(mk){market=mk.dataset.mkt;save("esc.market",market);tab="scan";save("esc.tab",tab);render();window.scrollTo(0,0);return}
+  const ec=e.target.closest(".editComp");if(ec){openCompForm(comps.find(c=>c.id===ec.dataset.id));return}
+  const card=e.target.closest(".card,tr.click");if(card&&card.dataset.id){openDeal(card.dataset.id);return}
+  const sb=e.target.closest("#statusFilters button");if(sb){statusFilter=sb.dataset.s;save("esc.status",statusFilter);renderPipeline()}
+});
+sheet.addEventListener("click",e=>{if(e.target===sheet)sheet.close()});
+$("#marketSel").onchange=e=>{if(e.target.value==="__new"){$("#newMarketBox").hidden=false;$("#newMarketIn").focus();e.target.value=market;return}market=e.target.value;save("esc.market",market);render()};
+$("#newMarketOk").onclick=()=>{const m=norm($("#newMarketIn").value);if(!m)return;extraMarkets.push(m);market=m;save("esc.market",m);$("#newMarketIn").value="";$("#newMarketBox").hidden=true;render()};
+$("#newMarketIn").onkeydown=e=>{if(e.key==="Enter")$("#newMarketOk").click()};
+$("#newMarketCancel").onclick=()=>{$("#newMarketBox").hidden=true};
+$("#criteriaBtn").onclick=openCriteria;
+$("#addRentalsBtn").onclick=()=>openIntake("rentals");
+$("#addCompsBtn").onclick=()=>openIntake("comps");
+$("#manualRentalBtn").onclick=()=>{if(!market){toast("Add a market first.");return}openDealForm({...BLANK,...defaultsFor(2,0),market})};
+$("#manualCompBtn").onclick=()=>{if(!market){toast("Add a market first.");return}openCompForm(null)};
+
+/* ---------- boot ---------- */
+render();
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded){$("#banner").textContent="Your deals can't be reached yet. This page will update when they load.";$("#banner").hidden=false}},10000);
+  db=await window.claude?.use?.("db").catch(()=>null)??null;
+  if(!db){clearTimeout(timer);loaded=true;$("#banner").textContent="Open this page signed in to Claude to load and save your deals.";$("#banner").hidden=false;render();return}
+  claude.use("assets").then(a=>{assets=a}).catch(()=>{});
+  claude.use("sample").then(async s=>{if(!s)return;sample=s;const l=await s.limits().catch(()=>null);imgMax=l&&l.images?l.images.maxCount:0}).catch(()=>{});
+  let gotD=false,gotC=false;
+  const done=()=>{if(gotD&&gotC&&!loaded){loaded=true;clearTimeout(timer);$("#banner").hidden=true}render();if(pendingOpen&&sheet.open){const id=pendingOpen;pendingOpen=null;openDeal(id)}};
+  const fail=err=>{clearTimeout(timer);loaded=true;$("#banner").textContent=err.code==="revoked"?"Access to these deals changed. Reload to continue.":"Couldn't load your deals right now.";$("#banner").hidden=false;render()};
+  db.doc("config/criteria").onSnapshot(s=>{crit={...DEFAULT_CRIT,...(s.exists?s.data():{})};render()},()=>{});
+  db.collection("deals").onSnapshot(snap=>{deals=snap.docs.map(s=>({...BLANK,...s.data(),id:s.id}));if(!snap.metadata.fromCache)gotD=true;done()},fail);
+  db.collection("comps").onSnapshot(snap=>{comps=snap.docs.map(s=>({...s.data(),id:s.id}));if(!snap.metadata.fromCache)gotC=true;done()},fail);
+})();
+</script>
