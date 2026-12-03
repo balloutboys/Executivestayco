@@ -56,6 +56,7 @@ header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:
 .stats b{font-family:var(--mono);font-weight:500;font-size:16px}
 .stats span{font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lnk{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;margin:4px 6px 0 0;border:1px solid var(--line);border-radius:999px;text-decoration:none;white-space:nowrap}.lnk:hover{background:var(--panel2)}
 .chip{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
 .chip.great,.chip.yes{background:var(--good-soft);color:var(--good)}
 .chip.good,.chip.mixed{background:var(--warn-soft);color:var(--warn)}
@@ -274,6 +275,14 @@ const n=v=>{const x=parseFloat(String(v??"").replace(/[$,%\s]/g,""));return isFi
 const has=v=>v!==""&&v!=null&&isFinite(parseFloat(v));
 const money=v=>(v<0?"−$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US");
 const safeUrl=u=>/^https:\/\//i.test(String(u||""))?u:"";
+// Check links: straight to the listing's calendar (75/55) and reviews (recency).
+function siteOf(u){u=String(u||"");return /airbnb\./i.test(u)?"Airbnb":/vrbo\./i.test(u)?"Vrbo":/booking\.com/i.test(u)?"Booking.com":"listing"}
+function checkLinks(c){const u=safeUrl(c.link);if(!u)return "";const s=siteOf(u);
+  const m=u.match(/airbnb\.[a-z.]+\/rooms\/(\d+)/i);
+  const a=(h,t,tt)=>`<a class="lnk" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(tt)}">${t}</a>`;
+  if(m){const base="https://www.airbnb.com/rooms/"+m[1];
+    return a(base+"#availability-calendar","Calendar ↗","Open on Airbnb to count booked nights for 75/55")+a(base+"/reviews","Reviews ↗","Open the Airbnb reviews to check they are recent")}
+  return a(u,s+" ↗",s==="listing"?"Open the listing":"This comp is listed on "+s+", not Airbnb. Check its calendar and reviews there")}
 const norm=s=>String(s||"").trim();
 const sameMkt=(a,b)=>norm(a).toLowerCase()===norm(b).toLowerCase();
 /* ---------- location: real coordinates when RentCast supplies them, otherwise the typed distance ---------- */
@@ -478,7 +487,7 @@ function renderScan(){
   $("#rentalList").innerHTML=ds.length?`<div class="note">${ds.length} rental${ds.length>1?"s":""} in ${esc(market)}. Click one in the results to open its deal card.</div>`:`<div class="empty">No rentals yet. Paste listings, upload screenshots, or enter one by hand.</div>`;
   // comps feed
   $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th class="r">Next 30</th><th class="r">31–60</th><th>75/55</th><th></th></tr></thead><tbody>${
-    cs.sort((a,b)=>n(a.br)-n(b.br)||n(b.adr)-n(a.adr)).map(c=>{const u=safeUrl(c.link);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title||"Comp")}</a>`:esc(c.title||"Comp")}${n(c.rating)?`<div class="note">★ ${n(c.rating).toFixed(2)}${n(c.reviews)?" · "+n(c.reviews)+" reviews":""}${c.recent?" · recent reviews: "+esc(c.recent):""}</div>`:""}</td>
+    cs.sort((a,b)=>n(a.br)-n(b.br)||n(b.adr)-n(a.adr)).map(c=>{const u=safeUrl(c.link);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title||"Comp")}</a>`:esc(c.title||"Comp")}${n(c.rating)?`<div class="note">★ ${n(c.rating).toFixed(2)}${n(c.reviews)?" · "+n(c.reviews)+" reviews":""}${c.recent?" · recent reviews: "+esc(c.recent):""}</div>`:""}<div>${checkLinks(c)}</div></td>
       <td>${brLabel(c.br)}</td><td class="r num">${n(c.adr)?money(n(c.adr)):"—"}</td><td class="r num">${has(c.occLtm)?`<span title="${n(c.occLtm)>=65?"Likely 75/55 candidate: check its calendar":""}">${Math.round(n(c.occLtm))}%${n(c.occLtm)>=65?" ★":""}</span>`:"—"}</td><td class="r num">${has(c.next30)?n(c.next30):"—"}</td><td class="r num">${has(c.d3160)?n(c.d3160):"—"}</td>
       <td><span class="chip ${compStatus(c)[1]}">${compStatus(c)[0]}</span></td>
       <td><button class="sm ghost editComp" data-id="${esc(c.id)}">Edit</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No comps yet. Screenshot top Airbnb listings with the calendar open and drop them in.</div>`;
@@ -672,7 +681,7 @@ function openDeal(id){
       ${p.same.length?`<div class="table-wrap"><table class="ev" style="min-width:820px"><thead><tr><th>Listing</th><th class="r">Dist</th><th>BR/BA</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th>Next 30 days</th><th>Days 31–60</th><th>Reviews</th><th>Off-season</th><th>Counts</th><th>Map</th></tr></thead><tbody>${
         p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).map(x=>{const u=safeUrl(x.link);const a=has(x.next30)?n(x.next30):null,b=has(x.d3160)?n(x.d3160):null;
           const pa=a!=null&&a>=crit.rule75,pb=b!=null&&b>=crit.rule55;
-          return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc((x.title||u).slice(0,34))}</a>`:esc((x.title||"Comp").slice(0,34))}</td><td class="r num">${compDist(x,d)!=null?compDist(x,d).toFixed(2)+"mi":"—"}</td><td>${Math.round(n(x.br))}/${esc(x.baths||"–")}</td><td class="r num"><b>${n(x.adr)?money(n(x.adr)):"—"}</b></td><td class="r num">${has(x.occLtm)?Math.round(n(x.occLtm))+"%":"—"}</td>
+          return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc((x.title||u).slice(0,34))}</a>`:esc((x.title||"Comp").slice(0,34))}<div>${checkLinks(x)}</div></td><td class="r num">${compDist(x,d)!=null?compDist(x,d).toFixed(2)+"mi":"—"}</td><td>${Math.round(n(x.br))}/${esc(x.baths||"–")}</td><td class="r num"><b>${n(x.adr)?money(n(x.adr)):"—"}</b></td><td class="r num">${has(x.occLtm)?Math.round(n(x.occLtm))+"%":"—"}</td>
           <td>${a==null?"—":`<span class="mini ${pa?"":"fail"}"><i><b style="width:${Math.min(100,a/30*100)}%"></b></i><span class="num">${Math.round(a/30*100)}% · ${a}n</span></span>`}</td>
           <td>${b==null?"—":`<span class="mini ${pb?"":"fail"}"><i><b style="width:${Math.min(100,b/30*100)}%"></b></i><span class="num">${Math.round(b/30*100)}% · ${b}n</span></span>`}</td>
           <td>${x.recent==="Yes"?`fresh${x.lastReview?" · "+esc(x.lastReview):""}`:x.recent==="No"?"stale":x.lastReview?esc(x.lastReview):"—"}</td>
@@ -762,7 +771,7 @@ function openCompForm(c){
   sheet.innerHTML=`<div class="sheet"><div class="sheet-head"><div><div class="eyebrow">${esc(c.market||market)}</div><h2>${isNew?"Add a comp":"Edit comp"}</h2></div><div class="acts"><button id="cClose" class="ghost">Cancel</button></div></div>
     <form id="compForm" novalidate><fieldset><legend>Airbnb listing</legend><div class="fgrid">
       <label for="c_title">Listing title<input id="c_title" name="title" value="${esc(c.title)}"></label>
-      <label for="c_link">Airbnb link<input id="c_link" name="link" type="url" value="${esc(c.link)}"></label>
+      <label for="c_link">Airbnb link<input id="c_link" name="link" type="url" value="${esc(c.link)}"></label>${checkLinks(c)?`<div class="note" style="grid-column:1/-1">Check it before you fill in the calendar and reviews: ${checkLinks(c)}</div>`:""}
       <label for="c_addr">Address or cross streets <small>for the map link</small><input id="c_addr" name="address" value="${esc(c.address||"")}"></label>
       <label for="c_market">Market<input id="c_market" name="market" value="${esc(c.market)}"></label>
       <label for="c_br">Bedrooms<input id="c_br" name="br" type="number" value="${esc(c.br)}"></label>
