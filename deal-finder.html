@@ -477,9 +477,9 @@ function renderScan(){
   // rentals feed
   $("#rentalList").innerHTML=ds.length?`<div class="note">${ds.length} rental${ds.length>1?"s":""} in ${esc(market)}. Click one in the results to open its deal card.</div>`:`<div class="empty">No rentals yet. Paste listings, upload screenshots, or enter one by hand.</div>`;
   // comps feed
-  $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Next 30</th><th class="r">31–60</th><th>75/55</th><th></th></tr></thead><tbody>${
+  $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th class="r">Next 30</th><th class="r">31–60</th><th>75/55</th><th></th></tr></thead><tbody>${
     cs.sort((a,b)=>n(a.br)-n(b.br)||n(b.adr)-n(a.adr)).map(c=>{const u=safeUrl(c.link);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title||"Comp")}</a>`:esc(c.title||"Comp")}${n(c.rating)?`<div class="note">★ ${n(c.rating).toFixed(2)}${n(c.reviews)?" · "+n(c.reviews)+" reviews":""}${c.recent?" · recent reviews: "+esc(c.recent):""}</div>`:""}</td>
-      <td>${brLabel(c.br)}</td><td class="r num">${n(c.adr)?money(n(c.adr)):"—"}</td><td class="r num">${has(c.next30)?n(c.next30):"—"}</td><td class="r num">${has(c.d3160)?n(c.d3160):"—"}</td>
+      <td>${brLabel(c.br)}</td><td class="r num">${n(c.adr)?money(n(c.adr)):"—"}</td><td class="r num">${has(c.occLtm)?`<span title="${n(c.occLtm)>=65?"Likely 75/55 candidate: check its calendar":""}">${Math.round(n(c.occLtm))}%${n(c.occLtm)>=65?" ★":""}</span>`:"—"}</td><td class="r num">${has(c.next30)?n(c.next30):"—"}</td><td class="r num">${has(c.d3160)?n(c.d3160):"—"}</td>
       <td><span class="chip ${compStatus(c)[1]}">${compStatus(c)[0]}</span></td>
       <td><button class="sm ghost editComp" data-id="${esc(c.id)}">Edit</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No comps yet. Screenshot top Airbnb listings with the calendar open and drop them in.</div>`;
 }
@@ -624,6 +624,7 @@ function openDeal(id){
         <div><div class="note">Monthly profit</div><div class="big ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</div></div>
         <div class="lines">
           <div><span>${c.method==="hph"?"Per-stay check (stricter)":"HPH calculator method"}</span><span>${c.noRev?"—":money(c.altProfit)+"/mo"}</span></div>
+          ${d.bnb&&n(d.bnb.revenue)?`<div><span>BNBCalc estimate${safeUrl(d.bnb.url)?` (<a href="${esc(safeUrl(d.bnb.url))}" target="_blank" rel="noopener">report</a>)`:""}</span><span>${money(n(d.bnb.revenue))}/mo at ${Math.round(n(d.bnb.occ))}% occ · ${money(n(d.bnb.adr))}/night</span></div>`:""}
           <div><span>Built on</span><span>${money(c.adr)}/night × ${c.nights.toFixed(1)} nights</span></div>
           <div><span>Yearly profit</span><span>${money(c.yearly)}</span></div>
           <div><span>First-year profit after setup</span><span>${money(c.firstYear)}</span></div>
@@ -668,10 +669,10 @@ function openDeal(id){
     <div class="metric"><h4>Evidence of performance</h4>
       <div class="note">${p.passing.length} of ${p.same.length} ${brLabel(d.br)} comps in ${esc(d.market)} clear the 75/55 rule.${p.off?` ${p.off} booked through the off-season.`:""} Recent reviews: ${esc(p.reviews)}.</div>
       ${p.ceiling&&c.adr&&p.ceiling>c.adr*1.05?`<div class="callout"><b>Upside ceiling.</b> The strongest operators here are running <b>${money(p.ceiling)}/night</b>, vs the ${money(c.adr)}/night this projection is built on. Treat it as the top end, not the plan.</div>`:""}
-      ${p.same.length?`<div class="table-wrap"><table class="ev" style="min-width:820px"><thead><tr><th>Listing</th><th class="r">Dist</th><th>BR/BA</th><th class="r">Nightly</th><th>Next 30 days</th><th>Days 31–60</th><th>Reviews</th><th>Off-season</th><th>Counts</th><th>Map</th></tr></thead><tbody>${
+      ${p.same.length?`<div class="table-wrap"><table class="ev" style="min-width:820px"><thead><tr><th>Listing</th><th class="r">Dist</th><th>BR/BA</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th>Next 30 days</th><th>Days 31–60</th><th>Reviews</th><th>Off-season</th><th>Counts</th><th>Map</th></tr></thead><tbody>${
         p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).map(x=>{const u=safeUrl(x.link);const a=has(x.next30)?n(x.next30):null,b=has(x.d3160)?n(x.d3160):null;
           const pa=a!=null&&a>=crit.rule75,pb=b!=null&&b>=crit.rule55;
-          return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc((x.title||u).slice(0,34))}</a>`:esc((x.title||"Comp").slice(0,34))}</td><td class="r num">${compDist(x,d)!=null?compDist(x,d).toFixed(2)+"mi":"—"}</td><td>${Math.round(n(x.br))}/${esc(x.baths||"–")}</td><td class="r num"><b>${n(x.adr)?money(n(x.adr)):"—"}</b></td>
+          return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc((x.title||u).slice(0,34))}</a>`:esc((x.title||"Comp").slice(0,34))}</td><td class="r num">${compDist(x,d)!=null?compDist(x,d).toFixed(2)+"mi":"—"}</td><td>${Math.round(n(x.br))}/${esc(x.baths||"–")}</td><td class="r num"><b>${n(x.adr)?money(n(x.adr)):"—"}</b></td><td class="r num">${has(x.occLtm)?Math.round(n(x.occLtm))+"%":"—"}</td>
           <td>${a==null?"—":`<span class="mini ${pa?"":"fail"}"><i><b style="width:${Math.min(100,a/30*100)}%"></b></i><span class="num">${Math.round(a/30*100)}% · ${a}n</span></span>`}</td>
           <td>${b==null?"—":`<span class="mini ${pb?"":"fail"}"><i><b style="width:${Math.min(100,b/30*100)}%"></b></i><span class="num">${Math.round(b/30*100)}% · ${b}n</span></span>`}</td>
           <td>${x.recent==="Yes"?`fresh${x.lastReview?" · "+esc(x.lastReview):""}`:x.recent==="No"?"stale":x.lastReview?esc(x.lastReview):"—"}</td>
@@ -737,7 +738,7 @@ function openDealForm(d){
     GROUPS.flatMap(g=>g[1]).forEach(f=>{const v=fd.get(f.k);o[f.k]=f.type==="text"||f.type==="url"?norm(v):n(v)});
     o.status=fd.get("status");o.pool=fd.get("pool")||"No";o.amenities=String(fd.get("amenities")||"");o.thoughts=String(fd.get("thoughts")||"");o.checks=d.checks||{};o.revMode=fd.get("revMode");o.slowNotes=String(fd.get("slowNotes")||"");o.notes=String(fd.get("notes")||"");
     o.season=MONTHS.map((_,i)=>n(fd.get("s_"+i)));o.photoId=photoId;
-    o.elig=d.elig||{};["source","rcId","sqft","listedDate","zip","propertyType"].forEach(k=>{if(d[k]!=null)o[k]=d[k]});if(hasGeo(d)&&norm(d.name)===o.name){o.lat=d.lat;o.lng=d.lng}return o};
+    o.elig=d.elig||{};["source","rcId","sqft","listedDate","zip","propertyType","bnb"].forEach(k=>{if(d[k]!=null)o[k]=d[k]});if(hasGeo(d)&&norm(d.name)===o.name){o.lat=d.lat;o.lng=d.lng}return o};
   const preview=()=>{const c=calc(read());$("#livePreview").textContent=c.noRev?"Needs comps or your own rate":`${money(c.profit)}/mo · ${isFinite(c.months)?c.months.toFixed(1)+" mo to break even":"no break-even"} · ${c.rating}`};
   form.addEventListener("input",preview);preview();
   $("#fClose").onclick=()=>{isNew?sheet.close():openDeal(d.id)};
@@ -769,6 +770,7 @@ function openCompForm(c){
       <label for="c_rating">Rating<input id="c_rating" name="rating" type="number" step="0.01" value="${esc(c.rating)}"></label>
       <label for="c_reviews">Review count<input id="c_reviews" name="reviews" type="number" value="${esc(c.reviews)}"></label>
       <label for="c_baths">Baths<input id="c_baths" name="baths" value="${esc(c.baths)}"></label>
+      ${has(c.occLtm)?`<label>Occupancy, last 12 months <small>from ${esc(c.source||"data")}${n(c.occLtm)>=65?": likely 75/55, check its calendar":""}</small><input value="${Math.round(n(c.occLtm))}%" disabled></label>`:""}
       <label for="c_dist">Distance from your rental (mi)<input id="c_dist" name="dist" type="number" step="0.01" value="${esc(c.dist)}"></label>
       <label for="c_last">Newest review date<input id="c_last" name="lastReview" placeholder="e.g. Jul 26" value="${esc(c.lastReview)}"></label>
       <label for="c_pool">Pool<select id="c_pool" name="pool"><option value="">—</option>${["No","Yes"].map(o=>`<option ${c.pool===o?"selected":""}>${o}</option>`).join("")}</select></label>
@@ -785,7 +787,7 @@ function openCompForm(c){
     const fd=new FormData(e.target),o={};["title","link","address","market","recent","baths","lastReview","offSeason","pool"].forEach(k=>o[k]=norm(fd.get(k)));
     ["br","dist","adr","rating","reviews","next30","d3160"].forEach(k=>{const v=fd.get(k);o[k]=v===""?"":n(v)});
     if(!o.market){toast("Add the market.");return}o.updatedAt=Date.now();
-    try{if(isNew){o.createdAt=Date.now();await db.collection("comps").doc().set(o)}else{const keep={};["lat","lng","source"].forEach(k=>{if(c[k]!=null&&norm(c.address)===o.address)keep[k]=c[k]});await db.doc("comps/"+c.id).set({...keep,...o,createdAt:c.createdAt||Date.now()})}sheet.close();toast("Comp saved")}catch(err){toast(writeErr(err))}};
+    try{if(isNew){o.createdAt=Date.now();await db.collection("comps").doc().set(o)}else{const keep={};["lat","lng","source","occLtm","revLtm","airbnbId","dataDate"].forEach(k=>{if(c[k]!=null&&(norm(c.address)===o.address||!["lat","lng"].includes(k)))keep[k]=c[k]});await db.doc("comps/"+c.id).set({...keep,...o,createdAt:c.createdAt||Date.now()})}sheet.close();toast("Comp saved")}catch(err){toast(writeErr(err))}};
   show();
 }
 
