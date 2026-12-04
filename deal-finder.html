@@ -174,7 +174,10 @@ label small{font-size:11px;opacity:.85}
 .tTools .rent input{width:92px;padding:6px 8px}
 .tTools .rent select{padding:6px 8px}
 .tBody{display:grid;gap:16px;min-width:0}
-.tBody[data-v="both"]{grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);align-items:start}
+.tBody[data-v="both"]{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);align-items:start}
+.tBody[data-v="both"] #terrTable .mini{display:none}
+#terrTable table{min-width:0}
+#terrTable td,#terrTable th{padding-left:10px;padding-right:10px}
 .tBody[data-v="both"] #mapWrap{position:sticky;top:12px}
 @media (max-width:999px){.tBody[data-v="both"]{grid-template-columns:minmax(0,1fr)}.tBody[data-v="both"] #mapWrap{position:static}}
 .tBody[data-v="list"] #mapWrap,.tBody[data-v="map"] #terrTable{display:none}
