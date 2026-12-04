@@ -549,7 +549,7 @@ function renderTerritory(){
       <td><span class="chip ${c.rk}">${c.rating}</span></td><td class="note">${esc(d.status)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 /* ---------- territory map (Leaflet + self-hosted OpenStreetMap tiles) ---------- */
-const MAP_PARTS=["map/sfl-0.txt","map/sfl-1.txt"];  // OpenStreetMap extract (Protomaps PMTiles build), base64 text in two parts to fit the file limits
+const MAP_SETS=[["map/sfl-0.txt","map/sfl-1.txt"],["map/kis-0.txt"]];  // OpenStreetMap extracts (Protomaps PMTiles builds) as base64 text split to fit the file limits: Port St. Lucie–Miami, Kissimmee
 function b64bytes(t){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t);const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
 const MAP_LIBS=["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js","https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js","https://cdn.jsdelivr.net/npm/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js"];
 const OSM_ATTR='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>';
@@ -576,10 +576,14 @@ async function ensureMap(){
   mapState="ready";drawMap(lastRows);fitMarkers(true);
   note.textContent="Loading street map…";
   try{
-    const parts=await Promise.all(MAP_PARTS.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>b64bytes(t.trim()))));
-    const file=new File(parts,"south-florida.pmtiles",{type:"application/octet-stream"});
-    const src=new pmtiles.PMTiles(new pmtiles.FileSource(file));
-    protomapsL.leafletLayer({url:src,flavor:isDark()?"dark":"light",lang:"en",maxDataZoom:13,attribution:""}).addTo(lmap);
+    // fetch every area at once, then stack them in order; only the bottom one paints the background, so the others show through where they have no tiles
+    const res=await Promise.allSettled(MAP_SETS.map(set=>Promise.all(set.map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>b64bytes(t.trim()))))));
+    let first=true;
+    res.forEach((r,k)=>{if(r.status!=="fulfilled")return;
+      const src=new pmtiles.PMTiles(new pmtiles.FileSource(new File(r.value,"area"+k+".pmtiles",{type:"application/octet-stream"})));
+      const lyr=protomapsL.leafletLayer({url:src,flavor:isDark()?"dark":"light",lang:"en",maxDataZoom:13,attribution:""});
+      if(!first)lyr.backgroundColor="";first=false;lyr.addTo(lmap)});
+    if(first)throw new Error("no map");
     mapNoteText();
   }catch(e){note.textContent="Street map didn't load; rentals are still plotted. Reload to try again."}
 }

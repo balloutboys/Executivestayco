@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild the Deal Finder's self-hosted OpenStreetMap basemap (Port St. Lucie to Miami).
+# Rebuild the Deal Finder's self-hosted OpenStreetMap basemap (Port St. Lucie to Miami, plus Kissimmee).
 # The published page can't load tiles from any outside host, so the map ships inside the artifact:
 #   1. extract a PMTiles file for the territory from a Protomaps daily OSM build
 #   2. base64-encode it and split it in two text files (the artifact file server serves .txt, max 16 MB each)
@@ -16,3 +16,7 @@ head -c "$H" "$OUT/all.b64" > "$OUT/sfl-0.txt"
 tail -c +"$((H+1))" "$OUT/all.b64" > "$OUT/sfl-1.txt"
 rm "$OUT/all.b64"
 cat "$OUT/sfl-0.txt" "$OUT/sfl-1.txt" | base64 -d | cmp - "$OUT/south-florida.pmtiles" && echo "ok: $OUT/sfl-0.txt and $OUT/sfl-1.txt"
+# Kissimmee area: one part fits under the 16 MB file limit
+go-pmtiles extract "https://build.protomaps.com/$BUILD.pmtiles" "$OUT/kissimmee.pmtiles" --bbox=-81.70,28.12,-81.20,28.45 --maxzoom=13
+base64 -w0 "$OUT/kissimmee.pmtiles" > "$OUT/kis-0.txt"
+base64 -d "$OUT/kis-0.txt" | cmp - "$OUT/kissimmee.pmtiles" && echo "ok: $OUT/kis-0.txt"
