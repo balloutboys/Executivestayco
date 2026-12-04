@@ -317,7 +317,7 @@ function checkLinks(c){const u=safeUrl(c.link);if(!u)return "";const s=siteOf(u)
   const m=u.match(/airbnb\.[a-z.]+\/rooms\/(\d+)/i);
   const a=(h,t,tt)=>`<a class="lnk" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(tt)}">${t}</a>`;
   if(m){const base="https://www.airbnb.com/rooms/"+m[1];
-    return a(base+"#availability-calendar","Calendar ↗","Open on Airbnb to count booked nights for 75/55")+a(base+"/reviews","Reviews ↗","Open the Airbnb reviews to check they are recent")}
+    return a(base+"#availability-calendar","Calendar ↗","Open on Airbnb to check 75/55")+a(base+"/reviews","Reviews ↗","Open the Airbnb reviews to check they are recent")}
   return a(u,s+" ↗",s==="listing"?"Open the listing":"This comp is listed on "+s+", not Airbnb. Check its calendar and reviews there")}
 const norm=s=>String(s||"").trim();
 const sameMkt=(a,b)=>norm(a).toLowerCase()===norm(b).toLowerCase();
@@ -338,11 +338,14 @@ function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 /* ---------- 75/55 + revenue from comps ---------- */
 // a comp counts when it clears 75/55 AND (by default) its reviews are recent: newest within ~30 days, steady 3–4 a month
 const needRecent=(cr=crit)=>n(cr.requireRecent??1)>0;
-const compChecked=c=>has(c.next30)&&has(c.d3160)&&(!needRecent()||!!c.recent);
-const comp7555=(c,cr=crit)=>has(c.next30)&&has(c.d3160)&&n(c.next30)>=cr.rule75&&n(c.d3160)>=cr.rule55;
+// 75/55 answer: the Yes/No picked on the comp wins; older comps fall back to their booked-night counts; null = not checked yet
+const pass7555=(c,cr=crit)=>c.p7555==="Yes"?true:c.p7555==="No"?false:has(c.next30)&&has(c.d3160)?n(c.next30)>=cr.rule75&&n(c.d3160)>=cr.rule55:null;
+const compChecked=c=>pass7555(c)!==null&&(!needRecent()||!!c.recent);
+const comp7555=(c,cr=crit)=>pass7555(c,cr)===true;
 const compPass=(c,cr=crit)=>compChecked(c)&&comp7555(c,cr)&&(!needRecent(cr)||c.recent==="Yes");
+const yn7555=c=>{const v=pass7555(c);return v===null?'<span class="note">—</span>':v?'<span class="ok">Yes</span>':'<span class="x">No</span>'};
 function compStatus(c){
-  if(!(has(c.next30)&&has(c.d3160)))return ["Count nights",""];
+  if(pass7555(c)===null)return ["Check 75/55",""];
   if(!comp7555(c))return ["Fails 75/55","no"];
   if(needRecent()&&!c.recent)return ["Check reviews",""];
   if(needRecent()&&c.recent!=="Yes")return ["Old reviews","no"];
@@ -522,9 +525,9 @@ function renderComps(){
   const cs=comps.filter(c=>sameMkt(c.market,market));
   if(!loaded){$("#compList").innerHTML=`<div class="empty">Loading…</div>`;return}
   // comps feed
-  $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th class="r">Next 30</th><th class="r">31–60</th><th>75/55</th><th></th></tr></thead><tbody>${
+  $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th>75/55</th><th>Status</th><th></th></tr></thead><tbody>${
     cs.sort((a,b)=>n(a.br)-n(b.br)||n(b.adr)-n(a.adr)).map(c=>{const u=safeUrl(c.link);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title||"Comp")}</a>`:esc(c.title||"Comp")}${n(c.rating)?`<div class="note">★ ${n(c.rating).toFixed(2)}${n(c.reviews)?" · "+n(c.reviews)+" reviews":""}${c.recent?" · recent reviews: "+esc(c.recent):""}</div>`:""}<div>${checkLinks(c)}</div></td>
-      <td>${brLabel(c.br)}</td><td class="r num">${n(c.adr)?money(n(c.adr)):"—"}</td><td class="r num">${has(c.occLtm)?`<span title="${n(c.occLtm)>=65?"Likely 75/55 candidate: check its calendar":""}">${Math.round(n(c.occLtm))}%${n(c.occLtm)>=65?" ★":""}</span>`:"—"}</td><td class="r num">${has(c.next30)?n(c.next30):"—"}</td><td class="r num">${has(c.d3160)?n(c.d3160):"—"}</td>
+      <td>${brLabel(c.br)}</td><td class="r num">${n(c.adr)?money(n(c.adr)):"—"}</td><td class="r num">${has(c.occLtm)?`<span title="${n(c.occLtm)>=65?"Likely 75/55 candidate: check its calendar":""}">${Math.round(n(c.occLtm))}%${n(c.occLtm)>=65?" ★":""}</span>`:"—"}</td><td>${yn7555(c)}</td>
       <td><span class="chip ${compStatus(c)[1]}">${compStatus(c)[0]}</span></td>
       <td><button class="sm ghost editComp" data-id="${esc(c.id)}">Edit</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No comps yet. Screenshot top Airbnb listings with the calendar open and drop them in.</div>`;
 }
@@ -701,7 +704,7 @@ function ticketText(d,c){
   `3) Projected revenue: ${lo&&hi&&hi>lo?money(lo)+"–"+money(hi)+"/mo, ":""}${money(c.gross)}/mo base`,
   `4) Projected profit: ${money(c.profit)}/mo (${c.rating}) · rent ${money(n(d.rent))} · upfront ${money(c.cash)} · break-even ${isFinite(c.months)?c.months.toFixed(1)+" mo":"n/a"}`,
   `5) Comparables (${p.passing.length}/${p.checked.length} pass 75/55, ${crit.rule75}+ next 30 / ${crit.rule55}+ days 31–60):`];
-  p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).forEach(x=>L.push(`- ${x.link||x.title||"comp"} | ${Math.round(n(x.br))}/${x.baths||"?"} | ${n(x.adr)?money(n(x.adr)):"?"}/night | ${has(x.next30)?n(x.next30):"?"}n next 30, ${has(x.d3160)?n(x.d3160):"?"}n days 31–60${has(x.dist)?" | "+n(x.dist)+"mi":""}${x.recent?" | recent reviews: "+x.recent:""}`));
+  p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).forEach(x=>L.push(`- ${x.link||x.title||"comp"} | ${Math.round(n(x.br))}/${x.baths||"?"} | ${n(x.adr)?money(n(x.adr)):"?"}/night | 75/55: ${pass7555(x)===null?"not checked":pass7555(x)?"Yes":"No"}${has(x.dist)?" | "+n(x.dist)+"mi":""}${x.recent?" | recent reviews: "+x.recent:""}`));
   if(d.amenities)L.push(`Amenities to add: ${d.amenities}`);
   if(d.thoughts)L.push(`Thought process: ${d.thoughts}`);
   return L.join("\n");
@@ -851,12 +854,10 @@ function openDeal(id){
     <div class="metric"><h4>Evidence of performance</h4>
       <div class="note">${p.passing.length} of ${p.same.length} ${brLabel(d.br)} comps in ${esc(d.market)} clear the 75/55 rule.${p.off?` ${p.off} booked through the off-season.`:""} Recent reviews: ${esc(p.reviews)}.</div>
       ${p.ceiling&&c.adr&&p.ceiling>c.adr*1.05?`<div class="callout"><b>Upside ceiling.</b> The strongest operators here are running <b>${money(p.ceiling)}/night</b>, vs the ${money(c.adr)}/night this projection is built on. Treat it as the top end, not the plan.</div>`:""}
-      ${p.same.length?`<div class="table-wrap"><table class="ev" style="min-width:820px"><thead><tr><th>Listing</th><th class="r">Dist</th><th>BR/BA</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th>Next 30 days</th><th>Days 31–60</th><th>Reviews</th><th>Off-season</th><th>Counts</th><th>Map</th></tr></thead><tbody>${
-        p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).map(x=>{const u=safeUrl(x.link);const a=has(x.next30)?n(x.next30):null,b=has(x.d3160)?n(x.d3160):null;
-          const pa=a!=null&&a>=crit.rule75,pb=b!=null&&b>=crit.rule55;
+      ${p.same.length?`<div class="table-wrap"><table class="ev" style="min-width:820px"><thead><tr><th>Listing</th><th class="r">Dist</th><th>BR/BA</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th>75/55</th><th>Reviews</th><th>Off-season</th><th>Counts</th><th>Map</th></tr></thead><tbody>${
+        p.same.slice().sort((a,b)=>n(b.adr)-n(a.adr)).map(x=>{const u=safeUrl(x.link);
           return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc((x.title||u).slice(0,34))}</a>`:esc((x.title||"Comp").slice(0,34))}<div>${checkLinks(x)}</div></td><td class="r num">${compDist(x,d)!=null?compDist(x,d).toFixed(2)+"mi":"—"}</td><td>${Math.round(n(x.br))}/${esc(x.baths||"–")}</td><td class="r num"><b>${n(x.adr)?money(n(x.adr)):"—"}</b></td><td class="r num">${has(x.occLtm)?Math.round(n(x.occLtm))+"%":"—"}</td>
-          <td>${a==null?"—":`<span class="mini ${pa?"":"fail"}"><i><b style="width:${Math.min(100,a/30*100)}%"></b></i><span class="num">${Math.round(a/30*100)}% · ${a}n</span></span>`}</td>
-          <td>${b==null?"—":`<span class="mini ${pb?"":"fail"}"><i><b style="width:${Math.min(100,b/30*100)}%"></b></i><span class="num">${Math.round(b/30*100)}% · ${b}n</span></span>`}</td>
+          <td>${yn7555(x)}</td>
           <td>${x.recent==="Yes"?`fresh${x.lastReview?" · "+esc(x.lastReview):""}`:x.recent==="No"?"stale":x.lastReview?esc(x.lastReview):"—"}</td>
           <td>${x.offSeason==="Yes"?'<span class="ok">✓</span>':x.offSeason==="No"?'<span class="x">✕</span>':"—"}</td>
           <td>${compChecked(x)?(compPass(x)?'<span class="ok">✓</span>':'<span class="x">✕</span>'):"—"}</td><td>${mapUrl(x,d.market)?`<a href="${esc(mapUrl(x,d.market))}" target="_blank" rel="noopener">Map</a>`:"—"}</td></tr>`}).join("")}</tbody></table></div>`
@@ -961,15 +962,15 @@ function openCompForm(c){
       <label for="c_off">Booked in the off-season? <small>2+ reviews in the slow months</small><select id="c_off" name="offSeason"><option value="">—</option>${["Yes","No"].map(o=>`<option ${c.offSeason===o?"selected":""}>${o}</option>`).join("")}</select></label>
       <label for="c_recent">Recent reviews? <small>${needRecent()?"only “Yes” counts toward revenue":"shown as a warning only"}</small><select id="c_recent" name="recent"><option value="">— not checked</option>${[["Yes","Yes: newest review within 30 days, about 3–4 a month"],["Mixed","Mixed: newest is 31–60 days old, or only 1–2 a month"],["No","No: nothing in the last 60 days"]].map(([v,l])=>`<option value="${v}" ${c.recent===v?"selected":""}>${l}</option>`).join("")}</select></label>
     </div></fieldset>
-    <fieldset><legend>75/55 check</legend><div class="note">Open the comp's calendar and count nights already booked (crossed-out dates), counting from today.</div><div class="fgrid">
-      <label for="c_n30">Booked in next 30 days <small>needs ${crit.rule75}+</small><input id="c_n30" name="next30" type="number" value="${esc(c.next30)}"></label>
-      <label for="c_d60">Booked in days 31–60 <small>needs ${crit.rule55}+</small><input id="c_d60" name="d3160" type="number" value="${esc(c.d3160)}"></label></div></fieldset>
+    <fieldset><legend>75/55 check</legend><div class="note">Open the comp's calendar. <b>Yes</b> if about ${crit.rule75}+ of the next 30 nights are booked (crossed out) <b>and</b> about ${crit.rule55}+ of days 31–60.</div><div class="fgrid">
+      <label for="c_p7555">Passes 75/55?<select id="c_p7555" name="p7555">${(()=>{const v=pass7555(c);const cur=c.p7555||(v===null?"":v?"Yes":"No");return [["","— not checked"],["Yes","Yes: booked solid"],["No","No: too many open nights"]].map(([k,l])=>`<option value="${k}" ${cur===k?"selected":""}>${l}</option>`).join("")})()}</select></label></div></fieldset>
     <div class="form-acts"><div id="cDel">${isNew?"":`<button type="button" id="cDelBtn" class="ghost neg">Delete comp</button>`}</div><button class="primary" type="submit">${isNew?"Save comp":"Save changes"}</button></div></form></div>`;
   $("#cClose").onclick=()=>sheet.close();
   if(!isNew)$("#cDelBtn").onclick=()=>{$("#cDel").innerHTML=`<span class="inline"><span class="note">Delete this comp?</span><button type="button" id="cYes" class="ghost neg">Delete</button></span>`;$("#cYes").onclick=async()=>{try{await db.doc("comps/"+c.id).delete();sheet.close();toast("Comp deleted")}catch(err){toast(writeErr(err))}}};
   $("#compForm").onsubmit=async e=>{e.preventDefault();if(!db){toast("Open this page signed in to save.");return}
-    const fd=new FormData(e.target),o={};["title","link","address","market","recent","baths","lastReview","offSeason","pool"].forEach(k=>o[k]=norm(fd.get(k)));
-    ["br","dist","adr","rating","reviews","next30","d3160"].forEach(k=>{const v=fd.get(k);o[k]=v===""?"":n(v)});
+    const fd=new FormData(e.target),o={};["title","link","address","market","recent","baths","lastReview","offSeason","pool","p7555"].forEach(k=>o[k]=norm(fd.get(k)));
+    o.next30=c.next30??"";o.d3160=c.d3160??"";  // old night counts are kept but the Yes/No answer wins
+    ["br","dist","adr","rating","reviews"].forEach(k=>{const v=fd.get(k);o[k]=v===""?"":n(v)});
     if(!o.market){toast("Add the market.");return}o.updatedAt=Date.now();
     try{if(isNew){o.createdAt=Date.now();await db.collection("comps").doc().set(o)}else{const keep={};["lat","lng","source","occLtm","revLtm","airbnbId","dataDate"].forEach(k=>{if(c[k]!=null&&(norm(c.address)===o.address||!["lat","lng"].includes(k)))keep[k]=c[k]});await db.doc("comps/"+c.id).set({...keep,...o,createdAt:c.createdAt||Date.now()})}sheet.close();toast("Comp saved")}catch(err){toast(writeErr(err))}};
   show();
@@ -1020,7 +1021,7 @@ function renderReview(kind,items){
     :[["title","Title","text"],["br","BR","number"],["baths","BA","text"],["dist","Dist mi","number"],["adr","Nightly","number"],["rating","Rating","number"],["reviews","Reviews","number"],["next30","Next 30","number"],["d3160","31–60","number"],["recent","Recent","text"],["lastReview","Newest review","text"],["offSeason","Off-season","text"],["pool","Pool","text"],["link","Link","url"]];
   $("#reviewBox").innerHTML=`<fieldset><legend>Check before saving</legend><div class="table-wrap review-table"><table style="min-width:${isR?640:1200}px"><thead><tr><th>Keep</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${
     items.map((it,i)=>`<tr data-i="${i}"><td><input type="checkbox" class="keep" checked aria-label="Keep row ${i+1}" style="width:auto"></td>${cols.map(([k,,t])=>`<td><input data-k="${k}" type="${t}" ${t==="number"?'step="any"':""} value="${esc(it[k]??"")}" aria-label="${k} row ${i+1}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="form-acts"><span class="note">${isR?"Deposit, furniture and cleaning start from the calculator's rules of thumb. Edit any deal later.":"Comps without booked nights won't count toward 75/55 until you fill them in."}</span><button id="saveAll" class="primary">Save to ${esc(market)}</button></div></fieldset>`;
+    <div class="form-acts"><span class="note">${isR?"Deposit, furniture and cleaning start from the calculator's rules of thumb. Edit any deal later.":"Comps without booked nights won't count toward 75/55 until you mark them Yes with Edit."}</span><button id="saveAll" class="primary">Save to ${esc(market)}</button></div></fieldset>`;
   $("#saveAll").onclick=async()=>{if(!db){toast("Open this page signed in to save.");return}
     const rows=[...document.querySelectorAll("#reviewBox tbody tr")].filter(tr=>tr.querySelector(".keep").checked).map(tr=>{const o={};tr.querySelectorAll("input[data-k]").forEach(inp=>o[inp.dataset.k]=inp.type==="number"?(inp.value===""?"":n(inp.value)):norm(inp.value));return o});
     if(!rows.length){toast("Nothing selected.");return}
