@@ -155,6 +155,7 @@ label small{font-size:11px;opacity:.85}
 .mini.fail i b{background:var(--bad)}
 .ok{color:var(--good);font-weight:600}.x{color:var(--bad);font-weight:600}
 @media (max-width:900px){.scen{grid-template-columns:minmax(0,1fr)}.brk{grid-template-columns:90px minmax(0,1fr) 80px}}
+.bnbbox{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;margin-top:10px;font-size:14px}.bnbbox .err{color:var(--bad)}
 .conf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;background:var(--panel);font-size:14px}
 .stats,.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .stats div,.rgrid div{display:grid;gap:2px;min-width:0}.stats span,.rgrid span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -704,7 +705,7 @@ function distChart(d,p){
 const beTxt=m=>!isFinite(m)?"—":m<12?m.toFixed(1)+" mo":(m/12).toFixed(1)+" yr";
 function withRadius(r,fn){const o=crit;crit={...o,maxDist:r};try{return fn()}finally{crit=o}}
 function confidence(d,c){const p=c.pool,u=p.use.length;
-  if(c.noRev)return {k:"low",t:"Low confidence",why:p.brMatch.length?`No comps within ${n(crit.maxDist)} mi have been checked and counted yet. Check the starred ones with their Calendar and Reviews buttons.`:"No comps for this bedroom count in this market yet."+(d.bnb?"":" Ask Claude to run a BNBCalc report.")};
+  if(c.noRev)return {k:"low",t:"Low confidence",why:p.brMatch.length?`No comps within ${n(crit.maxDist)} mi have been checked and counted yet. Check the starred ones with their Calendar and Reviews buttons.`:"No comps for this bedroom count in this market yet."+(d.bnb?"":" Use Run BNBCalc report below.")};
   if(u>=5)return {k:"high",t:"High confidence",why:`Priced on ${u} nearby listings that pass 75/55 with recent reviews, inside ${n(crit.maxDist)} mi.`};
   if(u>=3)return {k:"med",t:"Medium confidence",why:`Priced on ${u} passing comps. Check 2 or 3 more nearby to firm it up.`};
   return {k:"low",t:"Low confidence",why:`Priced on only ${u} passing comp${u>1?"s":""}. Treat this as a rough number until more comps are checked.`};
@@ -715,6 +716,38 @@ function radiusHtml(d,r){const full=n(crit.maxDist);const opts=[[full,`Full · $
       <div class="seg rad" role="group" aria-label="Comp radius" style="margin:10px 0">${opts.map(([v,l])=>`<button type="button" data-r="${v}" aria-pressed="${Math.abs(v-r)<1e-9}">${l}</button>`).join("")}</div>
       <div class="rgrid"><div><span>Net profit</span><b class="${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)+"/mo"}</b></div><div><span>Revenue</span><b>${c.noRev?"—":money(c.gross)+"/mo"}</b></div><div><span>Avg nightly</span><b>${c.adr?money(c.adr):"—"}</b></div><div><span>Comps used</span><b>${p.use.length} <small class="note">of ${p.same.length} within ${+r.toFixed(2)} mi</small></b><small class="note">Break-even ${c.noRev?"—":beTxt(c.months)}</small></div></div></div>
       ${distChart(d,p)}`});
+}
+const BNB_TRIGGER="trig_01AfuCYC92HCVK2NFx6KpNvx";let mcp=null,watchBnb=null;
+function ago(t){const m=Math.round((Date.now()-n(t))/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":Math.round(m/1440)+" days ago"}
+function bnbBox(d){
+  let msg,btn="";
+  if(d.needsReport){
+    const fired=n(d.reportFiredAt)&&Date.now()-n(d.reportFiredAt)<30*60000;
+    msg=fired?`<b>BNBCalc report running</b> · started ${ago(d.reportFiredAt)}. Results appear here in a few minutes.`
+      :`<b>BNBCalc report queued.</b> It runs at the 6:43pm ET daily run${mcp?", or start it now.":"."}`;
+    if(!fired&&mcp)btn=`<button type="button" id="bnbRun">Run now (~$0.20)</button>`;
+  }else{
+    msg=d.bnb&&d.bnb.date?`BNBCalc report from ${esc(d.bnb.date)}.`:`No BNBCalc report yet.`;
+    if(d.reportError)msg+=` <span class="err">Last try failed: ${esc(String(d.reportError).slice(0,160))}</span>`;
+    btn=`<button type="button" id="bnbRun">${d.bnb?"Re-run":"Run"} BNBCalc report (~$0.20)</button>`;
+  }
+  return `<div class="bnbbox"><span id="bnbMsg">${msg}</span>${btn}</div>`;
+}
+async function runBnb(d){
+  if(!db){toast("Sign in to Claude to run reports.");return}
+  if(!d.needsReport&&!confirm(`Run a BNBCalc report for ${d.name||"this rental"}? It costs about $0.20.`))return;
+  const b=$("#bnbRun");if(b){b.disabled=true;b.textContent="Starting…"}
+  const now=Date.now();watchBnb=d.id;pendingOpen=d.id;
+  try{await db.collection("deals").doc(d.id).update({needsReport:true,reportRequestedAt:now,reportError:"",updatedAt:now})}
+  catch(e){watchBnb=null;pendingOpen=null;toast("Couldn't save the request. Try again.");if(b){b.disabled=false;b.textContent="Run BNBCalc report (~$0.20)"}return}
+  if(!mcp){toast("Queued. It runs at the 6:43pm ET daily run.");return}
+  try{await mcp.callTool("Claude Code Remote","fire_trigger",{trigger_id:BNB_TRIGGER,text:"Deal id: "+d.id});
+    await db.collection("deals").doc(d.id).update({reportFiredAt:Date.now()}).catch(()=>{});
+    pendingOpen=d.id;toast("BNBCalc report started. Results land on this card in a few minutes.");
+  }catch(e){
+    const why=e&&e.code==="not_granted"||e&&e.code==="consent_required"?"You didn't allow the run.":e&&e.code==="server_not_connected"?"Claude Code isn't connected for this page.":"Couldn't start it right now.";
+    toast(why+" It's queued for the 6:43pm ET daily run.");if(b){b.disabled=false;b.textContent="Run now (~$0.20)"}
+  }
 }
 function openDeal(id){
   const d=deals.find(x=>x.id===id);if(!d)return;const c=calc(d);const p=c.pool;
@@ -733,6 +766,7 @@ function openDeal(id){
         <button id="editBtn">Edit</button><button id="closeBtn" class="ghost">Close</button></div>
     </div>
     ${(()=>{const cf=confidence(d,c);return `<div class="conf ${cf.k}"><span class="chip ${cf.k==="high"?"great":cf.k==="med"?"good":"skip"}">● ${cf.t}</span><span>${esc(cf.why)}</span></div>`})()}
+    ${bnbBox(d)}
     <div class="hero">${photo(d)}
       <div class="verdict">
         <div class="chips"><span class="chip ${c.rk}">${c.rating}</span><span class="chip ${ruleKey(p.rule)}">75/55: ${esc(p.rule)}</span>${score(c)?`<span class="chip ${scoreCls(score(c).total)}">Score ${score(c).total}/100</span>`:""}${c.overBudget?'<span class="chip no">Over budget</span>':""}<span class="chip status">${esc(d.status)}</span></div>
@@ -808,6 +842,7 @@ function openDeal(id){
   $("#closeBtn").onclick=()=>sheet.close();
   $("#radBox").addEventListener("click",e=>{const b=e.target.closest(".rad button");if(b)$("#radBox").innerHTML=radiusHtml(d,n(b.dataset.r))});
   $("#editBtn").onclick=()=>openDealForm(d);
+  {const rb=$("#bnbRun");if(rb)rb.onclick=()=>runBnb(d)}
   $("#stSel").onchange=async e=>{try{await db.doc("deals/"+d.id).update({status:e.target.value,updatedAt:Date.now()});toast("Status updated")}catch(err){toast(writeErr(err))}};
   const scen=()=>{const yard=n((sheet.querySelector('input[name="yard"]:checked')||{}).value),gr=$("#gameRoom").checked?5000:0;
     const extra=yard+gr+[...sheet.querySelectorAll(".sx")].reduce((a,i)=>a+Math.max(0,n(i.value)),0);
@@ -1022,9 +1057,10 @@ render();
   db=await window.claude?.use?.("db").catch(()=>null)??null;
   if(!db){clearTimeout(timer);loaded=true;$("#banner").textContent="Open this page signed in to Claude to load and save your deals.";$("#banner").hidden=false;render();return}
   claude.use("assets").then(a=>{assets=a}).catch(()=>{});
+  claude.use("mcp").then(m=>{mcp=m||null}).catch(()=>{});
   claude.use("sample").then(async s=>{if(!s)return;sample=s;const l=await s.limits().catch(()=>null);imgMax=l&&l.images?l.images.maxCount:0}).catch(()=>{});
   let gotD=false,gotC=false;
-  const done=()=>{if(gotD&&gotC&&!loaded){loaded=true;clearTimeout(timer);$("#banner").hidden=true}render();if(rvOpen&&deals.some(d=>d.id===rvOpen)){const id=rvOpen;rvOpen=null;openDeal(id)}if(pendingOpen&&sheet.open){const id=pendingOpen;pendingOpen=null;openDeal(id)}};
+  const done=()=>{if(gotD&&gotC&&!loaded){loaded=true;clearTimeout(timer);$("#banner").hidden=true}render();if(rvOpen&&deals.some(d=>d.id===rvOpen)){const id=rvOpen;rvOpen=null;openDeal(id)}if(pendingOpen&&sheet.open){const id=pendingOpen;pendingOpen=null;openDeal(id)}if(watchBnb){const w=deals.find(x=>x.id===watchBnb);if(w&&!w.needsReport){watchBnb=null;if(sheet.open)openDeal(w.id);toast(w.reportError?"BNBCalc report failed: "+String(w.reportError).slice(0,80):"BNBCalc report is in.")}}};
   const fail=err=>{clearTimeout(timer);loaded=true;$("#banner").textContent=err.code==="revoked"?"Access to these deals changed. Reload to continue.":"Couldn't load your deals right now.";$("#banner").hidden=false;render()};
   db.doc("config/criteria").onSnapshot(s=>{crit={...DEFAULT_CRIT,...(s.exists?s.data():{})};render()},()=>{});
   db.collection("deals").onSnapshot(snap=>{deals=snap.docs.map(s=>({...BLANK,...s.data(),id:s.id}));if(!snap.metadata.fromCache)gotD=true;done()},fail);
