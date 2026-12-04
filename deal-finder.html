@@ -172,6 +172,7 @@ label small{font-size:11px;opacity:.85}
 .tTools .chipset button[aria-pressed="true"]{background:var(--brass-soft);border-color:var(--brass);color:var(--fg)}
 .tTools .rent{display:flex;gap:6px;align-items:center;font-size:13px}
 .tTools .rent input{width:92px;padding:6px 8px}
+.tTools .rent select{padding:6px 8px}
 .tBody{display:grid;gap:16px;min-width:0}
 .tBody[data-v="both"]{grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);align-items:start}
 .tBody[data-v="both"] #mapWrap{position:sticky;top:12px}
@@ -203,6 +204,9 @@ label small{font-size:11px;opacity:.85}
 .rvRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;background:transparent;width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0;border-radius:0}
 .rvRow:first-child{border-top:0}.rvRow:hover{background:var(--panel2)}
 .rvRow .addr{font-weight:600;overflow-wrap:anywhere}.rvRow .sub{font-size:13px;color:var(--muted)}
+.linkish{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+#reviewView{max-width:900px}
+#dealsView>*,#compsView>*,.tBody>*{min-width:0}
 .rvRow .pr{font-weight:700;white-space:nowrap;text-align:right}.rvRow .pr.pos{color:var(--good)}.rvRow .pr.neg{color:var(--bad)}.rvRow .pr small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 @media (max-width:900px){.rvForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rvForm .wide{grid-column:1/-1}.rvForm button{grid-column:1/-1}}
 @media (max-width:900px){.three,.feeds,.hero,.how{grid-template-columns:minmax(0,1fr)}.grid8{grid-template-columns:repeat(2,minmax(0,1fr))}.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -215,20 +219,20 @@ label small{font-size:11px;opacity:.85}
     <div>
       <div class="eyebrow">Executive Stay Co</div>
       <h1>Deal Finder</h1>
-      <div class="muted" style="font-size:14px">Pick a market, drop in rentals and Airbnb comps, get the most profitable deals that pass 75/55.</div>
+      <div class="muted" style="font-size:14px">Check a rental in seconds. Every deal you check is saved and ranked.</div>
     </div>
     <div class="tools">
-      <div class="tabs" role="tablist"><button role="tab" data-tab="territory" aria-selected="true">Territory</button><button role="tab" data-tab="scan" aria-selected="false">Market scan</button><button role="tab" data-tab="pipeline" aria-selected="false">Pipeline</button></div>
+      <div class="tabs" role="tablist"><button role="tab" data-tab="review" aria-selected="true">Review a deal</button><button role="tab" data-tab="deals" aria-selected="false">Deals</button><button role="tab" data-tab="comps" aria-selected="false">Comps</button></div>
       <button id="criteriaBtn" class="ghost">Deal criteria</button>
     </div>
   </header>
 
   <div id="banner" class="banner" hidden></div>
 
-  <!-- REVIEW A DEAL -->
-  <section class="review" aria-label="Review a deal">
-    <div class="sec-head" style="margin:0"><div><div class="eyebrow">Quick check</div><h2>Review a deal</h2></div>
-      <span class="note">Paste a Zillow link or type an address. It's ranked with everything else, and Claude can run a BNBCalc report on it.</span></div>
+  <!-- REVIEW A DEAL (home) -->
+  <section id="reviewView" class="review" aria-label="Review a deal">
+    <div><div class="eyebrow">Quick check</div><h2>Review a deal</h2>
+      <div class="note">Paste a Zillow link or type an address, add the rent, and press Review deal.</div></div>
     <div class="seg" role="group" aria-label="Input type"><button type="button" data-rv="link" aria-pressed="true">Zillow link</button><button type="button" data-rv="addr" aria-pressed="false">Address</button></div>
     <form id="rvForm" class="rvForm" novalidate>
       <label class="wide"><span id="rvMainLbl">Zillow listing URL</span><input id="rvMain" placeholder="https://www.zillow.com/homedetails/…" autocomplete="off"></label>
@@ -238,88 +242,42 @@ label small{font-size:11px;opacity:.85}
       <button class="primary" type="submit">Review deal →</button>
     </form>
     <div id="rvMsg" class="note" hidden></div>
-    <div>
-      <div class="sec-head" style="margin:0 0 8px"><h3 style="margin:0;font-size:15px">Your recent reviews</h3><button id="rvAll" type="button" class="ghost sm" hidden></button></div>
+    <div class="note">Have a batch of listings? <button type="button" id="addRentalsBtn" class="linkish">Paste them or add screenshots</button></div>
+    <div style="display:grid;gap:10px">
+      <div class="sec-head" style="margin:0"><h3 style="margin:0;font-size:16px">My reviews</h3>
+        <input id="rvSearch" type="search" placeholder="Search address or city" aria-label="Search my reviews" style="max-width:260px"></div>
       <div id="rvList"></div>
+      <button id="rvAll" type="button" class="ghost sm" hidden style="justify-self:start"></button>
     </div>
   </section>
 
-  <!-- SCAN -->
-  <section id="scanView" style="display:grid;gap:24px">
-    <div class="marketbar">
-      <label for="marketSel">Market<select id="marketSel"></select></label>
-      <div id="newMarketBox" class="inline" hidden><input id="newMarketIn" placeholder="City, State (e.g. Hoboken, NJ)" style="width:260px"><button id="newMarketOk" class="primary sm">Add market</button><button id="newMarketCancel" class="ghost sm">Cancel</button></div>
-    </div>
-
-    <section class="rail" aria-label="Market summary">
-      <div><b id="sRentals">–</b><span>Rentals checked</span></div>
-      <div><b id="sQual">–</b><span>Pass profit + 75/55</span></div>
-      <div><b id="sComps">–</b><span>Comps passing 75/55</span></div>
-      <div><b id="sBest">–</b><span>Best profit / month</span></div>
-    </section>
-
-    <section>
-      <div class="sec-head"><div><div class="eyebrow" id="mktEyebrow">Results</div><h2>Most profitable deals</h2></div>
-        <span class="note">Ranked by monthly profit. Revenue comes from the comps that pass 75/55 with the same bedroom count.</span></div>
-      <div id="three" class="three"></div>
-      <div id="ranked" style="margin-top:14px"></div>
-    </section>
-
-    <div class="feeds">
-      <section class="feed">
-        <div><div class="eyebrow">Step 1</div><h3>Rentals to check</h3><div class="note">Long-term rentals you could lease (Zillow, Apartments.com, Furnished Finder, Facebook).</div></div>
-        <div class="acts"><button id="addRentalsBtn" class="primary">Add rentals</button><button id="manualRentalBtn">Enter one by hand</button></div>
-        <div id="rentalList"></div>
-      </section>
-      <section class="feed">
-        <div><div class="eyebrow">Step 2</div><h3>Airbnb comps</h3><div class="note">Top performers nearby: highest nightly rate and fully booked. Count booked nights on each calendar.</div></div>
-        <div class="acts"><button id="addCompsBtn" class="primary">Add comps</button><button id="manualCompBtn">Enter one by hand</button></div>
-        <div id="compList"></div>
-      </section>
-    </div>
-
-    <details>
-      <summary>How the scan decides</summary>
-      <div class="how" style="margin-top:12px">
-        <div><b>75/55 rule</b>A comp passes when it has <span class="num" id="h75">22</span>+ nights booked in the next 30 days and <span class="num" id="h55">15</span>+ in days 31–60, and (by default) recent reviews: newest within 30 days, about 3–4 a month. Only those comps set your nightly rate.</div>
-        <div><b>Revenue</b>Each rental uses the average nightly rate and booked nights of passing comps with the same bedrooms (capped at 28 nights).</div>
-        <div><b>Rating</b>HPH tiers: BANGER $5K+, GREAT $3K+, DECENT $2K+, Small money $1K+, else Nope. The top list needs $3K+, break-even within 9 months and passing comps.</div>
-      </div>
-    </details>
-  </section>
-
-  <!-- TERRITORY -->
-  <section id="terrView" hidden style="display:grid;gap:16px">
-    <section id="marketsView" style="display:grid;gap:16px;margin-bottom:12px" aria-label="Markets">
-      <div class="sec-head"><div><div class="eyebrow">Overview</div><h2>Markets</h2></div>
-        <span class="note" id="mktSummary"></span></div>
-      <div id="mkts" class="mkts"></div>
-    </section>
-    <div class="sec-head"><div><div class="eyebrow" id="terrEyebrow">All markets</div><h2>Territory ranking</h2></div>
-      <span class="note">Every open rental across your markets, strongest investment first.</span></div>
-    <section class="rail" aria-label="Territory summary">
-      <div><b id="tDeals">–</b><span>Rentals scored</span></div>
-      <div><b id="tQual">–</b><span>Pass every target</span></div>
-      <div><b id="tBest">–</b><span>Top score</span></div>
-      <div><b id="tMkt">–</b><span>Strongest market</span></div>
-    </section>
+  <!-- DEALS -->
+  <section id="dealsView" hidden style="display:grid;gap:14px">
+    <div class="sec-head" style="margin:0"><div><div class="eyebrow">All markets</div><h2>Deals</h2></div>
+      <span class="note">Every rental you've checked, best investment first. Tap one to open its deal card.</span></div>
     <div class="tTools" role="group" aria-label="View and filters">
       <div class="seg" id="tViewSeg" role="group" aria-label="View"><button type="button" data-tv="list">List</button><button type="button" data-tv="map">Map</button><button type="button" data-tv="both">Both</button></div>
       <div class="chipset" id="tCities" role="group" aria-label="Cities"></div>
-      <div class="rent"><label for="tRentMin">Rent</label><input id="tRentMin" type="number" inputmode="numeric" min="0" step="100" placeholder="Min"><span>–</span><input id="tRentMax" type="number" inputmode="numeric" min="0" step="100" placeholder="Max" aria-label="Maximum rent"><button type="button" class="sm ghost" id="tClear" hidden>Clear filters</button></div>
+      <div class="rent"><label for="tRentMin">Rent</label><input id="tRentMin" type="number" inputmode="numeric" min="0" step="100" placeholder="Min"><span>–</span><input id="tRentMax" type="number" inputmode="numeric" min="0" step="100" placeholder="Max" aria-label="Maximum rent"></div>
+      <label class="rent" for="tStatus">Status<select id="tStatus"></select></label>
+      <button type="button" class="sm ghost" id="tClear" hidden>Clear filters</button>
     </div>
     <div class="tBody" id="tBody" data-v="list">
       <div id="terrTable"></div>
       <div id="mapWrap"><div id="terrMap" role="region" aria-label="Map of rentals"></div><div class="mapNote" id="mapNote"></div></div>
     </div>
-    <details><summary>How the score works</summary><div class="note" style="margin-top:8px" id="scoreHow"></div></details>
   </section>
 
-  <!-- PIPELINE -->
-  <section id="pipeView" hidden>
-    <div class="sec-head"><div><div class="eyebrow">All markets</div><h2>Pipeline</h2></div>
-      <div id="statusFilters" class="filters" role="group" aria-label="Filter by status"></div></div>
-    <div id="pipeline"></div>
+  <!-- COMPS -->
+  <section id="compsView" hidden style="display:grid;gap:14px">
+    <div class="sec-head" style="margin:0"><div><div class="eyebrow">Airbnb comps</div><h2>Comps</h2></div>
+      <span class="note">Top Airbnbs near your rentals. A comp passes 75/55 with <span class="num" id="h75">22</span>+ nights booked in the next 30 days and <span class="num" id="h55">15</span>+ in days 31–60. Only passing comps set the nightly rate.</span></div>
+    <div class="marketbar">
+      <label for="marketSel">Market<select id="marketSel"></select></label>
+      <div id="newMarketBox" class="inline" hidden><input id="newMarketIn" placeholder="City, State (e.g. Hoboken, NJ)" style="width:260px"><button id="newMarketOk" class="primary sm">Add market</button><button id="newMarketCancel" class="ghost sm">Cancel</button></div>
+      <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button id="addCompsBtn" class="primary">Add comps</button><button id="manualCompBtn">Enter one by hand</button></div>
+    </div>
+    <div id="compList"></div>
   </section>
 </div>
 
@@ -341,9 +299,8 @@ function defaultsFor(br,rent){br=Math.max(0,Math.round(br||0));const c=CLEAN_BY_
 
 let db=null,assets=null,sample=null,imgMax=0;
 let deals=[],comps=[],crit={...DEFAULT_CRIT},loaded=false,extraMarkets=[];
-let market="",statusFilter="Open",tab="territory";
-try{market=localStorage.getItem("esc.market")||"";statusFilter=localStorage.getItem("esc.status")||"Open";tab=localStorage.getItem("esc.tab")||"territory"}catch(e){}
-if(!["territory","scan","pipeline"].includes(tab))tab="territory";
+let market="",statusFilter="Open",tab="review",rvQuery="";  // the app always opens on Review a deal
+try{market=localStorage.getItem("esc.market")||"";statusFilter=localStorage.getItem("esc.status")||"Open"}catch(e){}
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -519,8 +476,10 @@ function renderReviews(){
   const box=$("#rvList"),all=$("#rvAll");
   if(!loaded){box.innerHTML=`<div class="empty">Loading…</div>`;all.hidden=true;return}
   if(!rs.length){box.innerHTML=`<div class="empty">No reviews yet. Paste a Zillow link or an address above.</div>`;all.hidden=true;return}
-  all.hidden=rs.length<=5;all.textContent=rvShowAll?"Show fewer":`See all ${rs.length} →`;
-  box.innerHTML=`<div class="rvList">${(rvShowAll?rs:rs.slice(0,5)).map(d=>{const c=calc(d);
+  const q=rvQuery.trim().toLowerCase();const hits=q?rs.filter(d=>(d.name+" "+d.market).toLowerCase().includes(q)):rs;
+  if(!hits.length){box.innerHTML=`<div class="empty">No reviews match “${esc(rvQuery)}”.</div>`;all.hidden=true;return}
+  all.hidden=q||hits.length<=8;all.textContent=rvShowAll?"Show fewer":`See all ${hits.length} →`;
+  box.innerHTML=`<div class="rvList">${(rvShowAll||q?hits:hits.slice(0,8)).map(d=>{const c=calc(d);
     const dt=new Date(n(d.reviewedAt||d.createdAt)).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
     const right=c.rejected?`<span class="pr neg">Rejected<small>deal-breaker</small></span>`
       :c.noRev?`<span class="pr">No projection<small>${d.bnb?"needs checked comps":"BNBCalc report pending"}</small></span>`
@@ -540,80 +499,25 @@ async function submitReview(e){
   const br=Math.round(n($("#rvBr").value)),rent=n($("#rvRent").value);
   if(!mk){say("Pick a market.");return}
   if(!rent){say("Add the monthly rent. Zillow links don't include it for us.");return}
-  if(deals.some(d=>norm(d.name).toLowerCase()===name.toLowerCase()&&d.status!=="Passed")){say("That address is already in your deal finder. Search the Pipeline tab for it.");return}
+  if(deals.some(d=>norm(d.name).toLowerCase()===name.toLowerCase()&&d.status!=="Passed")){say("That address is already saved. Search for it under My reviews or on the Deals tab.");return}
   const now=Date.now();
   try{const ref=db.collection("deals").doc();await ref.set({...BLANK,...defaultsFor(br,rent),name,market:mk,br,baths:"",rent,link,zip,status:"Running numbers",source:"Review",needsReport:true,reviewedAt:now,createdAt:now,updatedAt:now});
-    $("#rvMain").value="";$("#rvRent").value="";say(`Saved ${name}${terrHas(mk)?"":` in ${mk}, which is outside your territory`}. Ask Claude to “review my new deals” to run a BNBCalc report and fill in comps.`);
+    $("#rvMain").value="";$("#rvRent").value="";say(`Saved ${name}${terrHas(mk)?"":` in ${mk}, which is outside your territory`}. Tap Run BNBCalc report on its card for revenue numbers now (~$0.20), or it runs on its own at 6:43pm.`);
     if(deals.some(d=>d.id===ref.id))openDeal(ref.id);else rvOpen=ref.id}
   catch(err){say(writeErr(err))}
 }
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
-  $("#scanView").hidden=tab!=="scan";$("#pipeView").hidden=tab!=="pipeline";$("#terrView").hidden=tab!=="territory";
+  $("#reviewView").hidden=tab!=="review";$("#dealsView").hidden=tab!=="deals";$("#compsView").hidden=tab!=="comps";
   $("#h75").textContent=crit.rule75;$("#h55").textContent=crit.rule55;
   const ms=markets();
   if(!market||!ms.some(m=>sameMkt(m,market)))market=ms[0]||"";
   $("#marketSel").innerHTML=(ms.length?ms.map(m=>`<option ${sameMkt(m,market)?"selected":""}>${esc(m)}</option>`).join(""):`<option value="">No markets yet</option>`)+`<option value="__new">+ Add a market…</option>`;
-  $("#mktEyebrow").textContent=market?market:"Results";
-  renderMarkets();renderScan();renderPipeline();renderTerritory();renderReviews();applyTerrView();
+  renderComps();renderTerritory();renderReviews();applyTerrView();
 }
-function renderMarkets(){
-  const ms=markets();const box=$("#mkts");
-  if(!loaded){box.innerHTML=`<div class="empty" style="grid-column:1/-1">Loading…</div>`;return}
-  let live=0,vetted=0;
-  const cards=ms.map(m=>{
-    const ds=deals.filter(d=>sameMkt(d.market,m)&&d.status!=="Passed").map(d=>calc(d));
-    const cs=comps.filter(c=>sameMkt(c.market,m));
-    const k={hold:0,marg:0,out:0};ds.forEach(c=>k[bucket(c)]++);
-    const top=ds.filter(c=>c.qualified).sort((a,b)=>b.profit-a.profit)[0];
-    live+=k.hold;vetted+=ds.length;
-    const tot=Math.max(ds.length,1);
-    return {m,ds,cs,k,top,tot};
-  }).sort((a,b)=>b.k.hold-a.k.hold||b.ds.length-a.ds.length);
-  $("#mktSummary").textContent=ms.length?`${live} qualified deal${live===1?"":"s"} across ${ms.length} market${ms.length===1?"":"s"} · ${vetted} rentals vetted`:"";
-  box.innerHTML=cards.length?cards.map(({m,ds,cs,k,top,tot})=>`<button class="mkt" data-mkt="${esc(m)}">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div style="font-weight:600">${esc(m)}</div><div class="note">${cs.length} comp${cs.length===1?"":"s"} · ${cs.filter(c=>compPass(c)).length} pass 75/55</div></div></div>
-      <div><span class="big">${k.hold}</span> <span class="note">qualified deals</span></div>
-      <div class="stack" aria-hidden="true"><i class="k-hold" style="width:${k.hold/tot*100}%"></i><i class="k-marg" style="width:${k.marg/tot*100}%"></i><i class="k-out" style="width:${k.out/tot*100}%"></i></div>
-      <div class="legend"><span class="h">${k.hold} hold</span><span class="m">${k.marg} marginal</span><span class="o">${k.out} out</span></div>
-      <div class="mkt-foot"><span>${top?`Top <b>${money(top.profit)}/mo</b>`:"No qualified deal yet"}</span><span>${ds.length} vetted</span></div>
-    </button>`).join(""):`<div class="empty" style="grid-column:1/-1">No markets yet. Go to <b>Market scan</b> and choose <b>+ Add a market</b>.</div>`;
-}
-function renderScan(){
-  const ds=deals.filter(d=>sameMkt(d.market,market)&&d.status!=="Passed").map(d=>({d,c:calc(d)})).sort((a,b)=>(b.c.noRev?-1e9:b.c.profit)-(a.c.noRev?-1e9:a.c.profit));
+function renderComps(){
   const cs=comps.filter(c=>sameMkt(c.market,market));
-  const qual=ds.filter(x=>x.c.qualified);
-  $("#sRentals").textContent=ds.length;
-  $("#sQual").textContent=qual.length;
-  $("#sComps").textContent=`${cs.filter(c=>compPass(c)).length} / ${cs.length}`;
-  const best=ds.filter(x=>!x.c.noRev)[0];
-  $("#sBest").textContent=best?money(best.c.profit):"–";
-  const three=$("#three");
-  if(!loaded){three.innerHTML=`<div class="empty" style="grid-column:1/-1">Loading…</div>`}
-  else if(!market){three.innerHTML=`<div class="empty" style="grid-column:1/-1">Choose <b>+ Add a market</b> above to start your first scan.</div>`}
-  else if(!qual.length){
-    const need=!ds.length?"Add rentals in step 1.":!cs.length?"Add Airbnb comps in step 2 so the scan can estimate revenue.":!cs.some(c=>compPass(c))?"None of your comps pass 75/55 yet. Add comps that are booked solid, or fill in their booked nights.":"No rental hits your profit targets yet. Add more rentals, or check rents against the comps.";
-    three.innerHTML=`<div class="empty" style="grid-column:1/-1">No qualified deals in ${esc(market)} yet. ${need}</div>`;
-  }else three.innerHTML=qual.slice(0,3).map(({d,c},i)=>`
-    <button class="card" data-id="${esc(d.id)}">${photo(d)}
-      <div class="body">
-        <div class="chips"><span class="rank">${i+1}</span><span class="chip ${c.rk}">${c.rating}</span><span class="chip ${ruleKey(c.pool.rule)}">75/55 ${c.pool.passing.length}/${c.pool.checked.length}</span></div>
-        <div class="title">${esc(d.name||"Untitled rental")}</div>
-        <div class="note">${brLabel(d.br)} · rent ${money(n(d.rent))} · ${money(c.adr)}/night × ${c.nights.toFixed(0)} nights</div>
-        <div class="stats">
-          <div><b>${money(c.profit)}</b><span>Profit / mo</span></div>
-          <div><b>${isFinite(c.months)?c.months.toFixed(1):"—"}</b><span>Months to BE</span></div>
-          <div><b class="${c.worst<0?"neg":""}">${money(c.worst)}</b><span>Worst month</span></div>
-        </div>
-      </div></button>`).join("");
-  const rk=$("#ranked");
-  rk.innerHTML=ds.length?`<div class="table-wrap"><table><thead><tr><th>#</th><th>Rental</th><th>BR</th><th class="r">Rent</th><th class="r">Comp rate</th><th class="r">Nights</th><th class="r">Profit / mo</th><th class="r">Break-even</th><th>Rating</th><th>75/55 comps</th><th>Status</th></tr></thead><tbody>${
-    ds.map(({d,c},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${i+1}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div>${c.fromComps?"":`<div class="note">Own revenue numbers</div>`}</td><td>${brLabel(d.br)}</td>
-      <td class="r num">${money(n(d.rent))}</td><td class="r num">${c.adr?money(c.adr):"—"}</td><td class="r num">${c.nights?c.nights.toFixed(0):"—"}</td>
-      <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
-      <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${c.pool.checked.length?c.pool.passing.length+" of "+c.pool.checked.length+" pass":"none yet"}</span></td><td class="note">${esc(d.status)}</td></tr>`).join("")}</tbody></table></div>`:"";
-  // rentals feed
-  $("#rentalList").innerHTML=ds.length?`<div class="note">${ds.length} rental${ds.length>1?"s":""} in ${esc(market)}. Click one in the results to open its deal card.</div>`:`<div class="empty">No rentals yet. Paste listings, upload screenshots, or enter one by hand.</div>`;
+  if(!loaded){$("#compList").innerHTML=`<div class="empty">Loading…</div>`;return}
   // comps feed
   $("#compList").innerHTML=cs.length?`<div class="table-wrap"><table style="min-width:520px"><thead><tr><th>Comp</th><th>BR</th><th class="r">Nightly</th><th class="r">Occ 12 mo</th><th class="r">Next 30</th><th class="r">31–60</th><th>75/55</th><th></th></tr></thead><tbody>${
     cs.sort((a,b)=>n(a.br)-n(b.br)||n(b.adr)-n(a.adr)).map(c=>{const u=safeUrl(c.link);return `<tr><td>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title||"Comp")}</a>`:esc(c.title||"Comp")}${n(c.rating)?`<div class="note">★ ${n(c.rating).toFixed(2)}${n(c.reviews)?" · "+n(c.reviews)+" reviews":""}${c.recent?" · recent reviews: "+esc(c.recent):""}</div>`:""}<div>${checkLinks(c)}</div></td>
@@ -624,29 +528,22 @@ function renderScan(){
 function renderTerritory(){
   const box=$("#terrTable");if(!loaded){box.innerHTML=`<div class="empty">Loading…</div>`;return}
   const terr=(crit.territory||[]).map(norm).filter(Boolean);
-  $("#terrEyebrow").textContent=terr.length?terr.length+" markets":"All markets";
-  const allRows=deals.filter(isOpen);
+  const sts=["Open","All",...STATUSES];if(!sts.includes(statusFilter))statusFilter="Open";
+  const ss=$("#tStatus");if(document.activeElement!==ss)ss.innerHTML=sts.map(x=>`<option ${x===statusFilter?"selected":""}>${esc(x)}</option>`).join("");
+  const allRows=deals.filter(d=>statusFilter==="All"||(statusFilter==="Open"?isOpen(d):d.status===statusFilter));
   const cityList=[...new Set(allRows.map(d=>norm(d.market)).filter(Boolean))].sort();
   [...terrCities].forEach(m=>{if(!cityList.includes(m))terrCities.delete(m)});
   $("#tCities").innerHTML=`<button type="button" data-city="__all" aria-pressed="${!terrCities.size}">All cities</button>`+cityList.map(m=>`<button type="button" data-city="${esc(m)}" aria-pressed="${terrCities.has(m)}">${esc(m.replace(/,.*$/,""))}</button>`).join("");
   const rMin=n($("#tRentMin").value),rMax=n($("#tRentMax").value);
-  const filtered=terrCities.size>0||rMin>0||rMax>0;$("#tClear").hidden=!filtered;
+  const filtered=terrCities.size>0||rMin>0||rMax>0||statusFilter!=="Open";$("#tClear").hidden=!filtered;
   const rows=allRows.filter(d=>(!terrCities.size||terrCities.has(norm(d.market)))&&(!rMin||n(d.rent)>=rMin)&&(!rMax||n(d.rent)<=rMax)).map(d=>{const c=calc(d);return {d,c,s:score(c)}}).sort((a,b)=>(b.c.rejected?-2:b.s?b.s.total:-1)-(a.c.rejected?-2:a.s?a.s.total:-1)||b.c.profit-a.c.profit);
-  const scored=rows.filter(r=>r.s&&!r.c.rejected);
-  $("#tDeals").textContent=scored.length;$("#tQual").textContent=scored.filter(r=>r.c.qualified).length;
-  $("#tBest").textContent=scored.length?scored[0].s.total:"–";
-  const byM={};scored.forEach(r=>{const k=norm(r.d.market);(byM[k]=byM[k]||[]).push(r.s.total)});
-  const bestM=Object.entries(byM).map(([m,v])=>[m,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1])[0];
-  $("#tMkt").textContent=bestM?bestM[0].replace(/,.*$/,""):"–";
-  $("#scoreHow").innerHTML=`Each rental gets 0–100 points: <b>monthly profit</b> 35 (full marks at the BANGER line, ${money(n(crit.bangerProfit))}), <b>break-even speed</b> 20 (full marks at 3 months or less), <b>occupancy cushion</b> 15 (how far below your expected nights the break-even occupancy sits), <b>75/55 evidence</b> 15 (3+ passing comps is full marks), <b>slow season</b> 10 (full marks if the weakest month still profits) and <b>startup cost</b> 5 (${n(crit.maxUpfront)>0?"within your "+money(n(crit.maxUpfront))+" budget":"lower is better; set a budget in Deal criteria"}). The HPH rating chip is shown beside it and is unchanged. Rentals without comps or your own numbers sit at the bottom unscored.`;
   drawMap(rows);
-  if(!rows.length){box.innerHTML=allRows.length?`<div class="empty">No rentals match these filters.</div>`:`<div class="empty">No rentals yet. Your territory markets are ready on the Market scan: pick one and add rentals and comps.</div>`;return}
-  box.innerHTML=(filtered?`<div class="note" style="margin-bottom:6px">Showing ${rows.length} of ${allRows.length} open rentals.</div>`:"")+`<div class="table-wrap"><table><thead><tr><th>#</th><th>Property</th><th>Market</th><th>Score</th><th class="r">Profit / mo</th><th class="r">Upfront</th><th class="r">Break-even</th><th class="r">BE occupancy</th><th class="r">Worst month</th><th>Rating</th><th>75/55</th></tr></thead><tbody>${
-    rows.map(({d,c,s},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${s&&!c.rejected?i+1:"—"}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div><div class="note">${brLabel(d.br)} · rent ${money(n(d.rent))}${c.overBudget?' · <span class="neg">over budget</span>':""}</div></td><td>${esc((d.market||"").replace(/,.*$/,""))}</td>
+  if(!rows.length){box.innerHTML=allRows.length?`<div class="empty">No rentals match these filters.</div>`:`<div class="empty">No deals yet. Review a deal to add your first one.</div>`;return}
+  box.innerHTML=(filtered?`<div class="note" style="margin-bottom:6px">Showing ${rows.length} of ${allRows.length} rentals.</div>`:"")+`<div class="table-wrap"><table><thead><tr><th>#</th><th>Property</th><th>Score</th><th class="r">Profit / mo</th><th class="r">Break-even</th><th>Rating</th><th>Status</th></tr></thead><tbody>${
+    rows.map(({d,c,s},i)=>`<tr class="click" data-id="${esc(d.id)}"><td class="num">${s&&!c.rejected?i+1:"—"}</td><td><div style="font-weight:600">${esc(d.name||"Untitled")}</div><div class="note">${esc((d.market||"").replace(/,.*$/,""))} · ${brLabel(d.br)} · rent ${money(n(d.rent))}${c.overBudget?' · <span class="neg">over budget</span>':""}</div></td>
       <td>${c.rejected?'<span class="note">deal-breaker</span>':s?`<span class="inline" style="gap:8px"><span class="mini ${s.total<55?"fail":""}"><i><b style="width:${s.total}%"></b></i></span><b class="num">${s.total}</b></span>`:'<span class="note">needs comps</span>'}</td>
-      <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${money(c.cash)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
-      <td class="r num">${!c.noRev&&isFinite(c.nightsNeeded)?Math.round(c.nightsNeeded/30*100)+"%":"—"}</td><td class="r num ${c.worst<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.worst)}</td>
-      <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${c.pool.checked.length?c.pool.passing.length+"/"+c.pool.checked.length:"—"}</span></td></tr>`).join("")}</tbody></table></div>`;
+      <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
+      <td><span class="chip ${c.rk}">${c.rating}</span></td><td class="note">${esc(d.status)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 /* ---------- territory map (Leaflet + self-hosted OpenStreetMap tiles) ---------- */
 const MAP_PARTS=["map/sfl-0.txt","map/sfl-1.txt"];  // OpenStreetMap extract (Protomaps PMTiles build), base64 text in two parts to fit the file limits
@@ -660,7 +557,7 @@ function setTerrView(v){terrView=v;save("esc.tview",v);applyTerrView()}
 function applyTerrView(){
   $("#tBody").dataset.v=terrView;
   document.querySelectorAll("#tViewSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tv===terrView));
-  if(terrView!=="list"&&tab==="territory"){ensureMap();if(lmap)setTimeout(()=>{lmap.invalidateSize();fitMarkers(true)},60)}
+  if(terrView!=="list"&&tab==="deals"){ensureMap();if(lmap)setTimeout(()=>{lmap.invalidateSize();fitMarkers(true)},60)}
 }
 function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>bad(new Error("Couldn't load "+src));document.head.appendChild(s)})}
 function isDark(){const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
@@ -741,18 +638,6 @@ function fitMarkers(force){
 function mapNoteText(missing){
   if(missing===undefined)missing=lastRows.length-(lmap&&lmap._pts?lmap._pts.length:0);
   $("#mapNote").textContent=`Green: great deal or better · amber: decent · red: small money, nope or deal-breaker · grey: no data yet. Solid dots are priced on comps you checked for 75/55; faded dashed dots are unverified BNBCalc estimates.${missing>0?` ${missing} rental${missing>1?"s aren't":" isn't"} on the map yet (no coordinates; a BNBCalc report adds them).`:""}`;
-}
-function renderPipeline(){
-  const sf=$("#statusFilters");const opts=["Open","All",...STATUSES];
-  sf.innerHTML=opts.map(s=>`<button data-s="${esc(s)}" aria-pressed="${s===statusFilter}">${esc(s)}</button>`).join("");
-  const rows=deals.map(d=>({d,c:calc(d)})).filter(x=>statusFilter==="All"||(statusFilter==="Open"?isOpen(x.d):x.d.status===statusFilter)).sort((a,b)=>b.c.profit-a.c.profit);
-  const pl=$("#pipeline");
-  if(!loaded){pl.innerHTML="";return}
-  pl.innerHTML=!rows.length?`<div class="empty">${deals.length?"No deals with this status.":"No deals yet. Start a market scan."}</div>`:`<div class="table-wrap"><table><thead><tr><th>Property</th><th>Market</th><th>Status</th><th class="r">Rent</th><th class="r">Profit / mo</th><th class="r">Break-even</th><th>Rating</th><th>75/55</th><th>Next step</th></tr></thead><tbody>${
-    rows.map(({d,c})=>`<tr class="click" data-id="${esc(d.id)}"><td style="font-weight:600">${esc(d.name||"Untitled")}</td><td class="note">${esc(d.market)}</td>
-    <td><span class="chip status">${esc(d.status)}</span></td><td class="r num">${money(n(d.rent))}</td>
-    <td class="r num ${c.profit<0&&!c.noRev?"neg":""}">${c.noRev?"—":money(c.profit)}</td><td class="r num">${!c.noRev&&isFinite(c.months)?c.months.toFixed(1)+" mo":"—"}</td>
-    <td><span class="chip ${c.rk}">${c.rating}</span></td><td><span class="chip ${ruleKey(c.pool.rule)}">${esc(c.pool.rule)}</span></td><td class="note">${esc(d.nextStep||"")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 /* ---------- deal card ---------- */
@@ -1168,17 +1053,15 @@ function writeErr(err){
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
-  const t=e.target.closest(".tabs button");if(t){tab=t.dataset.tab;save("esc.tab",tab);render();return}
-  const mk=e.target.closest(".mkt");if(mk){market=mk.dataset.mkt;save("esc.market",market);tab="scan";save("esc.tab",tab);render();window.scrollTo(0,0);return}
+  const t=e.target.closest(".tabs button");if(t){tab=t.dataset.tab;render();return}
   const ro=e.target.closest("[data-open]");if(ro){openDeal(ro.dataset.open);return}
   const sg=e.target.closest(".seg button[data-rv]");if(sg){rvSetMode(sg.dataset.rv);return}
   const tv=e.target.closest("#tViewSeg button");if(tv){setTerrView(tv.dataset.tv);return}
   const tc=e.target.closest("#tCities button");if(tc){const m=tc.dataset.city;if(m==="__all")terrCities.clear();else if(terrCities.has(m))terrCities.delete(m);else terrCities.add(m);renderTerritory();return}
-  if(e.target.closest("#tClear")){terrCities.clear();$("#tRentMin").value="";$("#tRentMax").value="";renderTerritory();return}
+  if(e.target.closest("#tClear")){terrCities.clear();$("#tRentMin").value="";$("#tRentMax").value="";statusFilter="Open";save("esc.status",statusFilter);renderTerritory();return}
   if(e.target.closest("#rvAll")){rvShowAll=!rvShowAll;renderReviews();return}
   const ec=e.target.closest(".editComp");if(ec){openCompForm(comps.find(c=>c.id===ec.dataset.id));return}
   const card=e.target.closest(".card,tr.click");if(card&&card.dataset.id){openDeal(card.dataset.id);return}
-  const sb=e.target.closest("#statusFilters button");if(sb){statusFilter=sb.dataset.s;save("esc.status",statusFilter);renderPipeline()}
 });
 sheet.addEventListener("click",e=>{if(e.target===sheet)sheet.close()});
 $("#marketSel").onchange=e=>{if(e.target.value==="__new"){$("#newMarketBox").hidden=false;$("#newMarketIn").focus();e.target.value=market;return}market=e.target.value;save("esc.market",market);render()};
@@ -1188,9 +1071,10 @@ $("#newMarketCancel").onclick=()=>{$("#newMarketBox").hidden=true};
 $("#criteriaBtn").onclick=openCriteria;
 $("#rvForm").onsubmit=submitReview;
 $("#tRentMin").oninput=$("#tRentMax").oninput=()=>renderTerritory();
-$("#addRentalsBtn").onclick=()=>openIntake("rentals");
+$("#addRentalsBtn").onclick=()=>{if($("#rvMarket").value)market=$("#rvMarket").value;openIntake("rentals")};
+$("#tStatus").onchange=e=>{statusFilter=e.target.value;save("esc.status",statusFilter);renderTerritory()};
+$("#rvSearch").oninput=e=>{rvQuery=e.target.value;renderReviews()};
 $("#addCompsBtn").onclick=()=>openIntake("comps");
-$("#manualRentalBtn").onclick=()=>{if(!market){toast("Add a market first.");return}openDealForm({...BLANK,...defaultsFor(2,0),market})};
 $("#manualCompBtn").onclick=()=>{if(!market){toast("Add a market first.");return}openCompForm(null)};
 
 /* ---------- boot ---------- */
