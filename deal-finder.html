@@ -155,6 +155,19 @@ label small{font-size:11px;opacity:.85}
 .mini.fail i b{background:var(--bad)}
 .ok{color:var(--good);font-weight:600}.x{color:var(--bad);font-weight:600}
 @media (max-width:900px){.scen{grid-template-columns:minmax(0,1fr)}.brk{grid-template-columns:90px minmax(0,1fr) 80px}}
+.review{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:16px}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;justify-self:start}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 16px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.rvForm{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,.6fr) minmax(0,.8fr) auto;gap:10px;align-items:end}
+.rvForm label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.rvForm input,.rvForm select{width:100%}
+.rvList{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.rvRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;background:transparent;width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0;border-radius:0}
+.rvRow:first-child{border-top:0}.rvRow:hover{background:var(--panel2)}
+.rvRow .addr{font-weight:600;overflow-wrap:anywhere}.rvRow .sub{font-size:13px;color:var(--muted)}
+.rvRow .pr{font-weight:700;white-space:nowrap;text-align:right}.rvRow .pr.pos{color:var(--good)}.rvRow .pr.neg{color:var(--bad)}.rvRow .pr small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+@media (max-width:900px){.rvForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rvForm .wide{grid-column:1/-1}.rvForm button{grid-column:1/-1}}
 @media (max-width:900px){.three,.feeds,.hero,.how{grid-template-columns:minmax(0,1fr)}.grid8{grid-template-columns:repeat(2,minmax(0,1fr))}.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:480px){.grid8{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -174,6 +187,25 @@ label small{font-size:11px;opacity:.85}
   </header>
 
   <div id="banner" class="banner" hidden></div>
+
+  <!-- REVIEW A DEAL -->
+  <section class="review" aria-label="Review a deal">
+    <div class="sec-head" style="margin:0"><div><div class="eyebrow">Quick check</div><h2>Review a deal</h2></div>
+      <span class="note">Paste a Zillow link or type an address. It's ranked with everything else, and Claude can run a BNBCalc report on it.</span></div>
+    <div class="seg" role="group" aria-label="Input type"><button type="button" data-rv="link" aria-pressed="true">Zillow link</button><button type="button" data-rv="addr" aria-pressed="false">Address</button></div>
+    <form id="rvForm" class="rvForm" novalidate>
+      <label class="wide"><span id="rvMainLbl">Zillow listing URL</span><input id="rvMain" placeholder="https://www.zillow.com/homedetails/…" autocomplete="off"></label>
+      <label>Market<select id="rvMarket"></select></label>
+      <label>Bedrooms<input id="rvBr" type="number" min="0" value="3"></label>
+      <label>Rent / mo<input id="rvRent" type="number" min="0" step="any" placeholder="2100"></label>
+      <button class="primary" type="submit">Review deal →</button>
+    </form>
+    <div id="rvMsg" class="note" hidden></div>
+    <div>
+      <div class="sec-head" style="margin:0 0 8px"><h3 style="margin:0;font-size:15px">Your recent reviews</h3><button id="rvAll" type="button" class="ghost sm" hidden></button></div>
+      <div id="rvList"></div>
+    </div>
+  </section>
 
   <!-- MARKETS -->
   <section id="marketsView" hidden>
@@ -418,6 +450,59 @@ const brLabel=b=>Math.round(n(b))===0?"Studio":Math.round(n(b))+" BR";
 /* ---------- render ---------- */
 function markets(){const s=new Map();[...deals,...comps].forEach(x=>{const m=norm(x.market);if(m&&!s.has(m.toLowerCase()))s.set(m.toLowerCase(),m)});(Array.isArray(crit.territory)?crit.territory:[]).forEach(m=>{m=norm(m);if(m&&!s.has(m.toLowerCase()))s.set(m.toLowerCase(),m)});extraMarkets.forEach(m=>{if(!s.has(m.toLowerCase()))s.set(m.toLowerCase(),m)});return [...s.values()].sort()}
 function photo(d){return d.photoId?`<div class="ph"><img alt="" src="/_blob/${encodeURIComponent(d.photoId)}"></div>`:`<div class="ph">No photo yet</div>`}
+/* ---------- review a deal ---------- */
+let rvMode="link",rvShowAll=false,rvOpen=null;
+const titleCase=w=>w.length<=2&&/^[NSEW]{1,2}$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+function parseZillow(u){
+  const m=String(u||"").match(/zillow\.com\/(?:homedetails|b|apartments)\/([^\/?#]+)/i);if(!m)return null;
+  const words=decodeURIComponent(m[1]).split("-").filter(Boolean);
+  let st=-1;for(let i=words.length-1;i>=0;i--){if(/^[A-Z]{2}$/i.test(words[i])&&/^\d{5}$/.test(words[i+1]||"")){st=i;break}}
+  const terr=markets();let city=null,ci=-1;
+  if(st>0){for(const mk of terr){const cw=mk.split(",")[0].replace(/\bSt\.?\s/i,"Saint ").split(/[\s.]+/).filter(Boolean);
+    const alt=mk.split(",")[0].split(/[\s.]+/).filter(Boolean);
+    for(const v of [cw,alt]){const k=st-v.length;if(k>0&&words.slice(k,st).join(" ").toLowerCase()===v.join(" ").toLowerCase()){city=mk;ci=k;break}}if(city)break}}
+  if(st>0&&ci<0){ci=st-1}
+  const street=st>0?words.slice(0,ci).map(titleCase).join(" "):words.map(titleCase).join(" ");
+  const cityTxt=st>0?(city?city.split(",")[0]:words.slice(ci,st).map(titleCase).join(" ")):"";
+  const addr=st>0?`${street}, ${cityTxt}, ${words[st].toUpperCase()} ${words[st+1]}`:street;
+  return {addr,market:city||(st>0&&cityTxt?`${cityTxt}, ${words[st].toUpperCase()}`:null),inTerr:!!city,zip:st>0?words[st+1]:""};
+}
+const terrHas=m=>(crit.territory||[]).some(t=>sameMkt(t,m));
+function renderReviews(){
+  const sel=$("#rvMarket");if(sel&&document.activeElement!==sel){const ms=markets();const cur=sel.value||market;
+    sel.innerHTML=ms.map(m=>`<option ${sameMkt(m,cur)?"selected":""}>${esc(m)}</option>`).join("")||`<option value="">Add a market first</option>`}
+  const rs=deals.filter(d=>d.source==="Review").sort((a,b)=>n(b.reviewedAt||b.createdAt)-n(a.reviewedAt||a.createdAt));
+  const box=$("#rvList"),all=$("#rvAll");
+  if(!loaded){box.innerHTML=`<div class="empty">Loading…</div>`;all.hidden=true;return}
+  if(!rs.length){box.innerHTML=`<div class="empty">No reviews yet. Paste a Zillow link or an address above.</div>`;all.hidden=true;return}
+  all.hidden=rs.length<=5;all.textContent=rvShowAll?"Show fewer":`See all ${rs.length} →`;
+  box.innerHTML=`<div class="rvList">${(rvShowAll?rs:rs.slice(0,5)).map(d=>{const c=calc(d);
+    const dt=new Date(n(d.reviewedAt||d.createdAt)).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+    const right=c.rejected?`<span class="pr neg">Rejected<small>deal-breaker</small></span>`
+      :c.noRev?`<span class="pr">No projection<small>${d.bnb?"needs checked comps":"BNBCalc report pending"}</small></span>`
+      :`<span class="pr ${c.profit>=0?"pos":"neg"}">${money(c.profit)}/mo<small>${esc(c.rating)}</small></span>`;
+    return `<button type="button" class="rvRow" data-open="${esc(d.id)}"><span><span class="addr">${esc(d.name)}</span><br><span class="sub">${esc(d.market)} · ${brLabel(d.br)} · ${money(n(d.rent))}/mo rent · ${dt}${d.bnb?` · BNBCalc ${money(n(d.bnb.revenue))}/mo at ${Math.round(n(d.bnb.occ))}% occ`:""}</span></span>${right}</button>`}).join("")}</div>`;
+}
+function rvSetMode(m){rvMode=m;document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.rv===m));
+  $("#rvMainLbl").textContent=m==="link"?"Zillow listing URL":"Street address";$("#rvMain").placeholder=m==="link"?"https://www.zillow.com/homedetails/…":"1553 Discovery St, Davenport, FL 33896";$("#rvMain").value="";$("#rvMsg").hidden=true}
+async function submitReview(e){
+  e.preventDefault();const msg=$("#rvMsg");const say=t=>{msg.textContent=t;msg.hidden=false};
+  if(!db){say("Open this page signed in to Claude to save reviews.");return}
+  const raw=norm($("#rvMain").value);let name=raw,link="",mk=$("#rvMarket").value,zip="";
+  if(!raw){say(rvMode==="link"?"Paste a Zillow listing link.":"Type the street address.");return}
+  if(rvMode==="link"){const z=parseZillow(raw);if(!z||!/^https:\/\//i.test(raw)){say("That doesn't look like a Zillow listing link. Switch to Address and type it instead.");return}
+    name=z.addr;link=raw;zip=z.zip;if(z.market){mk=z.market;if(z.inTerr)$("#rvMarket").value=z.market}}
+  if(rvMode==="addr"){const low=raw.toLowerCase().replace(/\bsaint\b/g,"st.");const hit=markets().find(m=>{const c=m.split(",")[0].toLowerCase();return low.includes(", "+c)||low.includes(", "+c.replace("st.","st"))});if(hit){mk=hit;$("#rvMarket").value=hit}}
+  const br=Math.round(n($("#rvBr").value)),rent=n($("#rvRent").value);
+  if(!mk){say("Pick a market.");return}
+  if(!rent){say("Add the monthly rent. Zillow links don't include it for us.");return}
+  if(deals.some(d=>norm(d.name).toLowerCase()===name.toLowerCase()&&d.status!=="Passed")){say("That address is already in your deal finder. Search the Pipeline tab for it.");return}
+  const now=Date.now();
+  try{const ref=db.collection("deals").doc();await ref.set({...BLANK,...defaultsFor(br,rent),name,market:mk,br,baths:"",rent,link,zip,status:"Running numbers",source:"Review",needsReport:true,reviewedAt:now,createdAt:now,updatedAt:now});
+    $("#rvMain").value="";$("#rvRent").value="";say(`Saved ${name}${terrHas(mk)?"":` in ${mk}, which is outside your territory`}. Ask Claude to “review my new deals” to run a BNBCalc report and fill in comps.`);
+    if(deals.some(d=>d.id===ref.id))openDeal(ref.id);else rvOpen=ref.id}
+  catch(err){say(writeErr(err))}
+}
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   $("#scanView").hidden=tab!=="scan";$("#pipeView").hidden=tab!=="pipeline";$("#marketsView").hidden=tab!=="markets";$("#terrView").hidden=tab!=="territory";
@@ -426,7 +511,7 @@ function render(){
   if(!market||!ms.some(m=>sameMkt(m,market)))market=ms[0]||"";
   $("#marketSel").innerHTML=(ms.length?ms.map(m=>`<option ${sameMkt(m,market)?"selected":""}>${esc(m)}</option>`).join(""):`<option value="">No markets yet</option>`)+`<option value="__new">+ Add a market…</option>`;
   $("#mktEyebrow").textContent=market?market:"Results";
-  renderMarkets();renderScan();renderPipeline();renderTerritory();
+  renderMarkets();renderScan();renderPipeline();renderTerritory();renderReviews();
 }
 function renderMarkets(){
   const ms=markets();const box=$("#mkts");
@@ -887,6 +972,9 @@ function writeErr(err){
 document.addEventListener("click",e=>{
   const t=e.target.closest(".tabs button");if(t){tab=t.dataset.tab;save("esc.tab",tab);render();return}
   const mk=e.target.closest(".mkt");if(mk){market=mk.dataset.mkt;save("esc.market",market);tab="scan";save("esc.tab",tab);render();window.scrollTo(0,0);return}
+  const ro=e.target.closest("[data-open]");if(ro){openDeal(ro.dataset.open);return}
+  const sg=e.target.closest(".seg button");if(sg){rvSetMode(sg.dataset.rv);return}
+  if(e.target.closest("#rvAll")){rvShowAll=!rvShowAll;renderReviews();return}
   const ec=e.target.closest(".editComp");if(ec){openCompForm(comps.find(c=>c.id===ec.dataset.id));return}
   const card=e.target.closest(".card,tr.click");if(card&&card.dataset.id){openDeal(card.dataset.id);return}
   const sb=e.target.closest("#statusFilters button");if(sb){statusFilter=sb.dataset.s;save("esc.status",statusFilter);renderPipeline()}
@@ -897,6 +985,7 @@ $("#newMarketOk").onclick=()=>{const m=norm($("#newMarketIn").value);if(!m)retur
 $("#newMarketIn").onkeydown=e=>{if(e.key==="Enter")$("#newMarketOk").click()};
 $("#newMarketCancel").onclick=()=>{$("#newMarketBox").hidden=true};
 $("#criteriaBtn").onclick=openCriteria;
+$("#rvForm").onsubmit=submitReview;
 $("#addRentalsBtn").onclick=()=>openIntake("rentals");
 $("#addCompsBtn").onclick=()=>openIntake("comps");
 $("#manualRentalBtn").onclick=()=>{if(!market){toast("Add a market first.");return}openDealForm({...BLANK,...defaultsFor(2,0),market})};
@@ -911,7 +1000,7 @@ render();
   claude.use("assets").then(a=>{assets=a}).catch(()=>{});
   claude.use("sample").then(async s=>{if(!s)return;sample=s;const l=await s.limits().catch(()=>null);imgMax=l&&l.images?l.images.maxCount:0}).catch(()=>{});
   let gotD=false,gotC=false;
-  const done=()=>{if(gotD&&gotC&&!loaded){loaded=true;clearTimeout(timer);$("#banner").hidden=true}render();if(pendingOpen&&sheet.open){const id=pendingOpen;pendingOpen=null;openDeal(id)}};
+  const done=()=>{if(gotD&&gotC&&!loaded){loaded=true;clearTimeout(timer);$("#banner").hidden=true}render();if(rvOpen&&deals.some(d=>d.id===rvOpen)){const id=rvOpen;rvOpen=null;openDeal(id)}if(pendingOpen&&sheet.open){const id=pendingOpen;pendingOpen=null;openDeal(id)}};
   const fail=err=>{clearTimeout(timer);loaded=true;$("#banner").textContent=err.code==="revoked"?"Access to these deals changed. Reload to continue.":"Couldn't load your deals right now.";$("#banner").hidden=false;render()};
   db.doc("config/criteria").onSnapshot(s=>{crit={...DEFAULT_CRIT,...(s.exists?s.data():{})};render()},()=>{});
   db.collection("deals").onSnapshot(snap=>{deals=snap.docs.map(s=>({...BLANK,...s.data(),id:s.id}));if(!snap.metadata.fromCache)gotD=true;done()},fail);
