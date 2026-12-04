@@ -174,15 +174,11 @@ label small{font-size:11px;opacity:.85}
 .tTools .rent input{width:92px;padding:6px 8px}
 .tTools .rent select{padding:6px 8px}
 .tBody{display:grid;gap:16px;min-width:0}
-.tBody[data-v="both"]{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);align-items:start}
-.tBody[data-v="both"] #terrTable .mini{display:none}
 #terrTable table{min-width:0}
 #terrTable td,#terrTable th{padding-left:10px;padding-right:10px}
-.tBody[data-v="both"] #mapWrap{position:sticky;top:12px}
-@media (max-width:999px){.tBody[data-v="both"]{grid-template-columns:minmax(0,1fr)}.tBody[data-v="both"] #mapWrap{position:static}}
 .tBody[data-v="list"] #mapWrap,.tBody[data-v="map"] #terrTable{display:none}
 #mapWrap{display:grid;gap:6px;min-width:0}
-#terrMap{height:min(72vh,640px);min-height:360px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);z-index:0}
+#terrMap{height:min(60vh,560px);min-height:340px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);z-index:0}
 .mapNote{font-size:12px;color:var(--muted)}
 .leaflet-container{font:inherit;background:var(--panel2)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--fg);box-shadow:0 6px 24px rgba(0,0,0,.25)}
@@ -263,13 +259,12 @@ label small{font-size:11px;opacity:.85}
     <div class="sec-head" style="margin:0"><div><div class="eyebrow">All markets</div><h2>Deals</h2></div>
       <span class="note">Every rental you've checked, best investment first. Tap one to open its deal card.</span></div>
     <div class="tTools" role="group" aria-label="View and filters">
-      <div class="seg" id="tViewSeg" role="group" aria-label="View"><button type="button" data-tv="list">List</button><button type="button" data-tv="map">Map</button><button type="button" data-tv="both">Both</button></div>
       <div class="chipset" id="tCities" role="group" aria-label="Cities"></div>
       <div class="rent"><label for="tRentMin">Rent</label><input id="tRentMin" type="number" inputmode="numeric" min="0" step="100" placeholder="Min"><span>–</span><input id="tRentMax" type="number" inputmode="numeric" min="0" step="100" placeholder="Max" aria-label="Maximum rent"></div>
       <label class="rent" for="tStatus">Status<select id="tStatus"></select></label>
       <button type="button" class="sm ghost" id="tClear" hidden>Clear filters</button>
     </div>
-    <div class="tBody" id="tBody" data-v="list">
+    <div class="tBody" id="tBody" data-v="both">
       <div id="terrTable"></div>
       <div id="mapWrap"><div id="terrMap" role="region" aria-label="Map of rentals"></div><div class="mapNote" id="mapNote"></div></div>
     </div>
@@ -571,13 +566,11 @@ const MAP_SETS=[["map/sfl-0.txt","map/sfl-1.txt"],["map/kis-0.txt"]];  // OpenSt
 function b64bytes(t){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t);const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
 const MAP_LIBS=["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js","https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js","https://cdn.jsdelivr.net/npm/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js"];
 const OSM_ATTR='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>';
-let terrView=(()=>{let v="";try{v=localStorage.getItem("esc.tview")||""}catch(e){}return ["list","map","both"].includes(v)?v:(matchMedia("(min-width:1000px)").matches?"both":"list")})();
+let terrView="both";  // Deals tab: ranked list on top, map underneath
 const terrCities=new Set();
 let lmap=null,lmarkers=null,mapState="idle",lastFitKey="",lastRows=[];
-function setTerrView(v){terrView=v;save("esc.tview",v);applyTerrView()}
 function applyTerrView(){
   $("#tBody").dataset.v=terrView;
-  document.querySelectorAll("#tViewSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tv===terrView));
   if(terrView!=="list"&&tab==="deals"){ensureMap();if(lmap)setTimeout(()=>{lmap.invalidateSize();fitMarkers(true)},60)}
 }
 function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>bad(new Error("Couldn't load "+src));document.head.appendChild(s)})}
@@ -1079,7 +1072,6 @@ document.addEventListener("click",e=>{
   const t=e.target.closest(".tabs button");if(t){tab=t.dataset.tab;render();return}
   const ro=e.target.closest("[data-open]");if(ro){openDeal(ro.dataset.open);return}
   const sg=e.target.closest(".seg button[data-rv]");if(sg){rvSetMode(sg.dataset.rv);return}
-  const tv=e.target.closest("#tViewSeg button");if(tv){setTerrView(tv.dataset.tv);return}
   const tc=e.target.closest("#tCities button");if(tc){const m=tc.dataset.city;if(m==="__all")terrCities.clear();else if(terrCities.has(m))terrCities.delete(m);else terrCities.add(m);renderTerritory();return}
   if(e.target.closest("#tClear")){terrCities.clear();$("#tRentMin").value="";$("#tRentMax").value="";statusFilter="Open";save("esc.status",statusFilter);renderTerritory();return}
   if(e.target.closest("#rvAll")){rvShowAll=!rvShowAll;renderReviews();return}
