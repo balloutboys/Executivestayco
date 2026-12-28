@@ -9,6 +9,8 @@
  * page. Set it to false (or delete the two sample listings) once your real
  * homes are up.
  *
+ * "city" can be left empty; the page then skips the location.
+ *
  * Amenity names you can use:
  *   wifi, ac, tv, kitchen, kitchenette, coffee, microwave, dishwasher, washer,
  *   dryer, parking, workspace, balcony, patio, smartlock, noise, security, shops
@@ -19,7 +21,7 @@ window.LISTINGS = [
     sample: true,
     title: "Modern Studio Stay",
     tagline: "Bright studio with a private balcony and two queen beds",
-    city: "Fort Lauderdale, FL",
+    city: "",
     type: "Apartment",
     place: "Entire place",
     price: 250,
@@ -39,22 +41,22 @@ window.LISTINGS = [
     ],
     description: [
       "A light-filled studio made for easy, comfortable stays. Two plush queen beds sit beneath a warm wood-slat feature wall, and floor-to-ceiling windows open onto a private balcony.",
-      "It is set up for work trips and weekend getaways alike: fast Wi-Fi, a desk, a kitchenette for quick meals, and a spa-style bathroom with a lit mirror. Self check-in with a smart lock means you arrive on your own schedule."
+      "It is set up for work trips and weekend getaways alike: Wi-Fi, a desk, a kitchenette for quick meals, and a bathroom with a lit mirror and walk-in shower."
     ],
     highlights: [
-      { icon: "smartlock", title: "Self check-in", text: "Let yourself in with the smart lock." },
-      { icon: "balcony", title: "Private balcony", text: "Morning coffee with a city view." },
-      { icon: "workspace", title: "Dedicated workspace", text: "A desk and fast Wi-Fi for remote work." }
+      { icon: "bed", title: "Two queen beds", text: "Room for four in one bright space." },
+      { icon: "balcony", title: "Private balcony", text: "Step outside from the main room." },
+      { icon: "workspace", title: "Dedicated workspace", text: "A desk and Wi-Fi for remote work." }
     ],
     amenities: ["wifi", "ac", "tv", "kitchenette", "coffee", "microwave", "dishwasher", "workspace", "balcony", "parking", "smartlock", "noise", "shops"],
-    rules: { checkIn: "4:00 PM", checkOut: "11:00 AM", smoking: false, pets: true, parties: false, children: true }
+    rules: { smoking: false, pets: true, parties: false, children: true }
   },
   {
     id: "modern-2-bedroom-home-stay",
     sample: true,
     title: "Modern 2 Bedroom Home Stay",
     tagline: "Open-plan home with an island kitchen and private patio",
-    city: "Port St. Lucie, FL",
+    city: "",
     type: "House",
     place: "Entire place",
     price: 299,
@@ -83,6 +85,6 @@ window.LISTINGS = [
       { icon: "washer", title: "In-unit laundry", text: "Washer and dryer for longer stays." }
     ],
     amenities: ["wifi", "ac", "tv", "kitchen", "coffee", "microwave", "dishwasher", "washer", "dryer", "patio", "parking", "smartlock", "noise"],
-    rules: { checkIn: "4:00 PM", checkOut: "11:00 AM", smoking: false, pets: false, parties: false, children: true }
+    rules: { smoking: false, pets: false, parties: false, children: true }
   }
 ];

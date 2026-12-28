@@ -5,10 +5,9 @@ Airbnb rental arbitrage tools for Executive Stay Co, and the company website.
 ## Website (`website/`)
 
 The executivestayco.com site: home page, stays page and listing pages with booking requests.
-It's static, so GitHub Pages publishes it for free (`.github/workflows/deploy-website.yml`,
-which publishes only the `website/` folder). Listings live in `website/assets/js/listings.js`
-and settings in `website/assets/js/config.js`. See [WEBSITE.md](WEBSITE.md) for going live,
-switching the domain, turning on form emails and editing listings.
+It's static and built for Cloudflare Pages, which already runs the domain's DNS. Listings live in
+`website/assets/js/listings.js` and settings in `website/assets/js/config.js`. See
+[WEBSITE.md](WEBSITE.md) for going live, switching the domain, form emails and editing listings.
 
 ## Deal Finder (`deal-finder.html`)
 

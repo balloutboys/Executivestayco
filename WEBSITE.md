@@ -1,8 +1,9 @@
 # Executive Stay Co website
 
 The new executivestayco.com lives in the [`website/`](website/) folder. It's a plain static
-site (HTML, CSS and a little JavaScript), so there's no WordPress, no plugins and no monthly
-hosting bill. GitHub Pages hosts it for free.
+site (HTML, CSS and a little JavaScript), so there's no WordPress and no plugins to update.
+It's built for Cloudflare Pages: the domain's DNS is already on Cloudflare, and the free plan
+covers a business site this size.
 
 | Page | File |
 | --- | --- |
@@ -12,59 +13,36 @@ hosting bill. GitHub Pages hosts it for free.
 | Settings: phone, email, form address | `website/assets/js/config.js` |
 | **Listings** | `website/assets/js/listings.js` |
 
-Links from the old WordPress site (`/accommodations/`, `/listing/chic-apartment/`,
-`/listing/modern-studio-stay-in-honolulu-oahu/`) redirect to the new pages, so old links and
-Google results keep working.
+Links from the old WordPress site (`/accommodations/`, `/listing/chic-apartment/` and so on)
+redirect to the new pages through `website/_redirects`, so old links and Google results keep
+working.
 
 ---
 
-## 1. Put the site live on GitHub Pages
+## 1. Put the site on Cloudflare Pages
 
-1. Merge the branch with the website into `main`.
-2. On GitHub, open the repo → **Settings** → **Pages**.
-3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-4. Open the **Actions** tab. The **Deploy website** run starts on every change to `website/`.
-   You can also start it by hand with **Run workflow**.
-5. When it goes green, the site is at `https://balloutboys.github.io/executivestayco/`. Check it
-   before you move the domain.
+In the Cloudflare account that holds executivestayco.com:
+
+1. **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, and pick this repo.
+2. Production branch: `main`. Build command: leave empty. Build output directory: `website`.
+3. **Save and Deploy**, then check the site at the `.pages.dev` address it gives you.
+
+Only the `website/` folder is published. Every later change on `main` goes live by itself.
 
 ## 2. Switch executivestayco.com to the new site
 
-Your domain currently points at `74.208.100.61`, an IONOS server (where the WordPress site
-runs). If you bought the domain somewhere else, the steps are the same in that company's DNS
-settings.
+**First, save what you need from WordPress:** contact form messages, guest accounts and any
+bookings in the Homey plugin. The new site has no logins and can't show old bookings.
 
-**On GitHub first:**
+1. Open the Pages project → **Custom domains** → **Set up a custom domain**.
+2. Add `executivestayco.com`, and let Cloudflare replace the old `A` record (`74.208.100.61`).
+3. Do the same for `www.executivestayco.com`.
 
-1. **Settings** → **Pages** → **Custom domain**: type `executivestayco.com` and press **Save**.
+Leave the `MX` and `TXT` records alone. They run your email. Leave `mail` alone too.
 
-**Then at IONOS** (Domains & SSL → executivestayco.com → **DNS**):
-
-| Type | Host name | Points to |
-| --- | --- | --- |
-| A | `@` | `185.199.108.153` |
-| A | `@` | `185.199.109.153` |
-| A | `@` | `185.199.110.153` |
-| A | `@` | `185.199.111.153` |
-| CNAME | `www` | `balloutboys.github.io` |
-
-- Delete the old `A @ → 74.208.100.61` record, and any `AAAA` record on `@`.
-- If IONOS says the domain is connected to your webspace/WordPress, change it to custom DNS
-  (sometimes called "Use your own DNS records" or disconnect it from the webspace).
-- **Leave MX and TXT records alone.** They run your email.
-
-**Finish on GitHub:**
-
-1. Wait for the DNS check on the Pages settings screen to pass. That's usually under an hour,
-   and can take up to 24 hours.
-2. Tick **Enforce HTTPS** once it's available.
-3. Recommended: verify the domain (your GitHub profile → **Settings** → **Pages** →
-   **Add a domain**, then add the TXT record it gives you at IONOS). That way nobody else can
-   claim your domain on GitHub.
-
-**Before you cancel WordPress hosting:** check the new site works at executivestayco.com and
-save anything you need from WordPress (messages from the old contact form, any guest
-accounts or bookings in the Homey plugin). The new site doesn't have logins.
+**To undo the switch:** remove the custom domain, then add back an `A` record for `@` pointing
+to `74.208.100.61`, and a `CNAME` for `www` pointing to `executivestayco.com`. Keep the
+WordPress hosting until you're happy with the new site.
 
 ## 3. Turn on the contact and booking forms
 
@@ -87,17 +65,17 @@ amenities, rules and photos.
 - **Add a real listing:** copy one of the blocks, give it a new `id`, and upload its photos
   to `website/assets/img/listings/`. The first photo is the cover. Landscape photos about
   1500–2000 px wide work best. JPG or WebP are both fine.
+- `city` is empty on the samples, which hides the location. Fill it in for real homes.
 - **The two sample listings** are marked `sample: true`, so they show a small "Sample listing"
-  tag and a note telling guests you'll match them with a current stay. Set it to `false`, or
+  tag and a note telling guests to send dates so you can say what's available. Set it to `false`, or
   delete those blocks once your real homes are up.
 - Booking requests don't take payment. You confirm availability and send the guest a payment
   link yourself.
 
 ## 5. Preview on your computer
 
-Open `website/index.html` in a browser, or run this from the `website` folder and visit
-<http://localhost:8000>:
+From the `website` folder, run this and open <http://localhost:8788>:
 
 ```
-python3 -m http.server 8000
+npx wrangler pages dev .
 ```

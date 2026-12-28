@@ -73,16 +73,18 @@
   <main id="main">
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-media">
-        <img src="assets/img/hero-home.webp" srcset="assets/img/hero-home-sm.webp 1000w, assets/img/hero-home.webp 2000w" sizes="100vw" alt="" fetchpriority="high">
-      </div>
-      <div class="container hero-inner">
-        <span class="eyebrow">Welcome to</span>
-        <h1 id="hero-title">Executive Stay Co</h1>
-        <p class="hero-sub">Your home away from home, made easy.</p>
-        <div class="hero-actions">
-          <a class="btn btn-light" href="stays.html">Explore our stays <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-          <a class="btn btn-ghost" href="#services">Our services</a>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">Executive Stay Co</span>
+          <h1 id="hero-title">Your home away from home, made easy.</h1>
+          <p class="hero-sub">Modern, furnished stays for guests. Guaranteed, on-time income for homeowners. One family-owned team looking after both.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="stays.html">Find a stay <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            <a class="btn btn-outline" href="#services">I own a property</a>
+          </div>
+        </div>
+        <div class="hero-photo">
+          <img src="assets/img/hero-home.webp" srcset="assets/img/hero-home-sm.webp 1000w, assets/img/hero-home.webp 2000w" sizes="(min-width: 960px) 56vw, 100vw" alt="Modern stone and stucco home at dusk with warm light in the windows" fetchpriority="high">
         </div>
       </div>
     </section>
@@ -112,13 +114,20 @@
       </form>
     </div>
 
+    <ul class="container trust" aria-label="What you can count on">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span><strong>$3M</strong> property protection</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-security"></use></svg><span><strong>24/7</strong> monitoring</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-guests"></use></svg><span><strong>Vetted</strong> guests only</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span><strong>Family</strong> owned</span></li>
+    </ul>
+
     <!-- Stays -->
     <section class="section" id="stays" aria-labelledby="stays-title">
       <div class="container">
         <div class="section-head center reveal">
           <span class="eyebrow">Stay with us</span>
           <h2 id="stays-title">A few of our finest stays</h2>
-          <p class="lead">Thoughtfully furnished, professionally cleaned homes with self check-in and everything you need for a short trip or an extended stay.</p>
+          <p class="lead">Thoughtfully furnished homes with high-end, modern pieces, ready for a short trip or a longer stay.</p>
         </div>
         <div class="listing-grid" id="featured-listings">
           <noscript><p>Turn on JavaScript to see our stays, or <a href="#contact">contact us</a> for availability.</p></noscript>
@@ -196,9 +205,9 @@
         <div class="cta-band reveal">
           <div>
             <h3>Own a home or a whole portfolio?</h3>
-            <p>Tell us about your property and we'll show you what guaranteed monthly income could look like.</p>
+            <p>Tell us about your property and we'll talk through what guaranteed monthly income could look like.</p>
           </div>
-          <a class="btn btn-light" href="#contact" data-topic="Homeowner">Get a free property review</a>
+          <a class="btn btn-light" href="#contact" data-topic="Homeowner">Talk to us about your property</a>
         </div>
       </div>
     </section>
@@ -214,7 +223,7 @@
         <div class="steps">
           <article class="step reveal">
             <h3>Tell us about your property</h3>
-            <p>Share the address, size and timing. We'll review it and walk you through a guaranteed-income offer with no pressure.</p>
+            <p>Share the address, size and timing. We'll review it and walk you through how our guaranteed rental model works.</p>
           </article>
           <article class="step reveal">
             <h3>We get it guest-ready</h3>
@@ -253,7 +262,7 @@
 
         <div class="form-card reveal">
           <h3>Send us a message</h3>
-          <p>We usually reply within a few hours.</p>
+          <p>Tell us what you need and we'll get back to you.</p>
           <form id="contact-form" data-inquiry novalidate>
             <input type="hidden" name="_subject" value="New message from executivestayco.com">
             <input type="hidden" name="form" value="Contact">

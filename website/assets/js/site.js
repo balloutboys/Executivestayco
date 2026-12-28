@@ -44,6 +44,8 @@
   }
   function bedroomsLabel(l) { return l.bedrooms === 0 ? "Studio" : plural(l.bedrooms, "bedroom"); }
 
+  function placeLabel(l) { return (l.city ? esc(l.city) + " · " : "") + esc(l.type); }
+
   /* ---------- settings into the page ---------- */
   function applySettings() {
     if (SITE.phone) $$("[data-phone-link]").forEach(function (a) { a.href = "tel:" + SITE.phone; });
@@ -120,7 +122,7 @@
         '<span class="price-chip"><strong>' + money(l.price) + "</strong> / night</span>" +
       "</div>" +
       '<div class="card-body">' +
-        '<div class="card-kicker">' + icon("pin") + esc(l.city) + " · " + esc(l.type) + "</div>" +
+        '<div class="card-kicker">' + icon(l.city ? "pin" : "home") + placeLabel(l) + "</div>" +
         '<h3 class="card-title"><a href="' + esc(url) + '">' + esc(l.title) + "</a></h3>" +
         '<p class="card-tagline">' + esc(l.tagline) + "</p>" +
         (nights > 0 ? '<p class="card-total"><strong>' + money(l.price * nights) + "</strong> for " + plural(nights, "night") + " · before any fees</p>" : "") +
@@ -174,7 +176,7 @@
       });
       if (q.sort === "price-asc") list.sort(function (a, b) { return a.price - b.price; });
       if (q.sort === "price-desc") list.sort(function (a, b) { return b.price - a.price; });
-      count.textContent = plural(list.length, "stay") + " available";
+      count.textContent = plural(list.length, "stay");
       var nights = q.checkin && q.checkout ? nightsBetween(q.checkin, q.checkout) : 0;
       note.textContent = nights > 0 ? niceDate(q.checkin) + " – " + niceDate(q.checkout) + " · " + plural(nights, "night") : "Add dates to see trip totals.";
       out.innerHTML = list.length ? list.map(function (l) { return cardHTML(l, q); }).join("") :
@@ -201,7 +203,7 @@
     microwave: ["microwave", "Microwave"], dishwasher: ["dishwasher", "Dishwasher"], washer: ["washer", "Washer"],
     dryer: ["dryer", "Dryer"], parking: ["parking", "Free parking on premises"], workspace: ["workspace", "Dedicated workspace"],
     balcony: ["balcony", "Private balcony"], patio: ["patio", "Private patio"], smartlock: ["smartlock", "Smart lock self check-in"],
-    noise: ["noise", "Noise monitoring (no indoor cameras)"], security: ["security", "24/7 security monitoring"], shops: ["shops", "Shops nearby"]
+    noise: ["noise", "Noise monitoring"], security: ["security", "24/7 security monitoring"], shops: ["shops", "Shops nearby"]
   };
 
   function initListing() {
@@ -215,7 +217,7 @@
       return;
     }
     document.title = l.title + " – " + SITE.name;
-    var md = $('meta[name="description"]'); if (md) md.setAttribute("content", l.tagline + ". " + l.city + ". Book direct with " + SITE.name + ".");
+    var md = $('meta[name="description"]'); if (md) md.setAttribute("content", l.tagline + ". " + (l.city ? l.city + ". " : "") + "Book direct with " + SITE.name + ".");
 
     var photos = l.photos;
     var r = l.rules || {};
@@ -230,7 +232,7 @@
         '<header class="listing-head">' +
           '<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a href="index.html">Home</a></li><li><a href="stays.html">Stays</a></li><li aria-current="page">' + esc(l.title) + "</li></ol></nav>" +
           "<h1>" + esc(l.title) + "</h1>" +
-          '<div class="listing-meta"><span>' + icon("pin") + esc(l.city) + "</span><span>" + icon("home") + esc(l.place) + " · " + esc(l.type) + "</span>" +
+          '<div class="listing-meta">' + (l.city ? "<span>" + icon("pin") + esc(l.city) + "</span>" : "") + "<span>" + icon("home") + esc(l.place) + " · " + esc(l.type) + "</span>" +
             (l.sample ? '<span class="tag-inline">Sample listing</span>' : "") + "</div>" +
         "</header>" +
         '<div class="gallery">' + gallery +
@@ -246,7 +248,7 @@
                 '<div class="fact">' + icon("bath") + "<strong>" + l.baths + "</strong><span>" + (l.baths === 1 ? "Bathroom" : "Bathrooms") + "</span></div>" +
               "</div>" +
             "</section>" +
-            (l.sample ? '<section><div class="note-box">' + icon("info") + "<p><strong>This is a sample listing.</strong> Our newest homes are being photographed. Send a request with your dates and we will match you with a current stay that fits.</p></div></section>" : "") +
+            (l.sample ? '<section><div class="note-box">' + icon("info") + "<p><strong>This is a sample listing.</strong> The photos and details show the style of our homes. Send your dates and we will tell you what is available.</p></div></section>" : "") +
             "<section><h2>About this stay</h2>" + l.description.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</section>" +
             (l.highlights && l.highlights.length ? '<section><h2>Highlights</h2><div class="highlights">' + l.highlights.map(function (h) {
               return '<div class="highlight">' + icon(h.icon) + "<div><strong>" + esc(h.title) + "</strong><span>" + esc(h.text) + "</span></div></div>";
@@ -264,7 +266,7 @@
               "<li>" + icon("calendar") + (l.minNights > 1 ? l.minNights + "-night minimum" : "1-night minimum") + (l.maxNights ? ", up to " + l.maxNights + " nights" : "") + "</li>" +
               "<li>" + icon("guests") + "Up to " + plural(l.guests, "guest") + "</li>" +
             "</ul></section>" +
-            '<section><h2>Location</h2><p>' + icon("pin") + " " + esc(l.city) + ". The exact address and arrival guide are sent once your stay is confirmed.</p></section>" +
+            (l.city ? '<section><h2>Location</h2><p>' + icon("pin") + " " + esc(l.city) + ". The exact address is sent once your stay is confirmed.</p></section>" : "") +
           "</div>" +
           '<aside class="booking" aria-label="Request to book">' +
             '<form class="booking-card" id="booking-form" novalidate>' +
@@ -348,7 +350,7 @@
       "<div><small>Check-in</small><strong>" + esc(niceDate(t.checkin)) + "</strong></div>" +
       "<div><small>Checkout</small><strong>" + esc(niceDate(t.checkout)) + "</strong></div>" +
       "<div><small>" + esc(plural(t.guests, "guest")) + "</small><strong>" + money(t.total) + "</strong></div>";
-    f.listing.value = l.title + " (" + l.city + ")";
+    f.listing.value = l.title + (l.city ? " (" + l.city + ")" : "");
     f.check_in.value = t.checkin;
     f.check_out.value = t.checkout;
     f.guests.value = t.guests;
@@ -467,7 +469,7 @@
           .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); })
           .then(function () {
             status.className = "form-status is-ok";
-            status.innerHTML = "<strong>" + thanks + " Your message is on its way.</strong>We'll get back to you shortly, usually within a few hours.";
+            status.innerHTML = "<strong>" + thanks + " Your message is on its way.</strong>We'll get back to you shortly.";
             form.reset();
           })
           .catch(function () {
