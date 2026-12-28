@@ -30,7 +30,7 @@ Hobby plan is for personal, non-commercial use.
 **Settings** → **Domains**. In Cloudflare, open executivestayco.com → **DNS** → **Records**:
 
 1. Edit the `A` record for `executivestayco.com` (`@`): change `74.208.100.61` to
-   `76.76.21.21`, and set the proxy to **DNS only** (grey cloud).
+   `216.198.79.1`, and set the proxy to **DNS only** (grey cloud).
 2. Leave the `www` `CNAME` pointing to `executivestayco.com`, also **DNS only**.
 
 Leave the `MX`, `TXT` and `mail` records alone. They run your email.
