@@ -1,6 +1,13 @@
 # Executive Stay Co
 
-Airbnb rental arbitrage tools for Executive Stay Co.
+Airbnb rental arbitrage tools for Executive Stay Co, and the company website.
+
+## Website (`website/`)
+
+The executivestayco.com site: home page, stays page and listing pages with booking requests.
+It's static and hosted on Vercel, with the domain's DNS on Cloudflare. Listings live in
+`website/assets/js/listings.js` and settings in `website/assets/js/config.js`. See
+[WEBSITE.md](WEBSITE.md) for going live, switching the domain, form emails and editing listings.
 
 ## Deal Finder (`deal-finder.html`)
 
