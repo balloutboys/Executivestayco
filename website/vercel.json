@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/accommodations", "destination": "/stays", "permanent": true },
+    { "source": "/search-results-2", "destination": "/stays", "permanent": true },
+    { "source": "/listing/chic-apartment", "destination": "/listing?id=modern-2-bedroom-home-stay", "permanent": true },
+    { "source": "/listing/modern-studio-stay-in-honolulu-oahu", "destination": "/listing?id=modern-studio-stay", "permanent": true },
+    { "source": "/listing/:path+", "destination": "/stays", "permanent": true },
+    { "source": "/testimonials/:path*", "destination": "/", "permanent": true },
+    { "source": "/city/:path*", "destination": "/stays", "permanent": true }
+  ]
+}

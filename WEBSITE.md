@@ -2,8 +2,7 @@
 
 The new executivestayco.com lives in the [`website/`](website/) folder. It's a plain static
 site (HTML, CSS and a little JavaScript), so there's no WordPress and no plugins to update.
-It's built for Cloudflare Pages: the domain's DNS is already on Cloudflare, and the free plan
-covers a business site this size.
+It's hosted on Vercel, and the domain's DNS is on Cloudflare.
 
 | Page | File |
 | --- | --- |
@@ -14,35 +13,30 @@ covers a business site this size.
 | **Listings** | `website/assets/js/listings.js` |
 
 Links from the old WordPress site (`/accommodations/`, `/listing/chic-apartment/` and so on)
-redirect to the new pages through `website/_redirects`, so old links and Google results keep
+redirect to the new pages through `website/vercel.json`, so old links and Google results keep
 working.
 
 ---
 
-## 1. Put the site on Cloudflare Pages
+## 1. Hosting on Vercel
 
-In the Cloudflare account that holds executivestayco.com:
-
-1. **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, and pick this repo.
-2. Production branch: `main`. Build command: leave empty. Build output directory: `website`.
-3. **Save and Deploy**, then check the site at the `.pages.dev` address it gives you.
-
-Only the `website/` folder is published. Every later change on `main` goes live by itself.
+The Vercel project `executivestayco` publishes only the `website/` folder. Every change on
+`main` goes live by itself. This is a business site, so the Vercel team needs a paid plan: the
+Hobby plan is for personal, non-commercial use.
 
 ## 2. Switch executivestayco.com to the new site
 
-**First, save what you need from WordPress:** contact form messages, guest accounts and any
-bookings in the Homey plugin. The new site has no logins and can't show old bookings.
+`executivestayco.com` and `www.executivestayco.com` are set under the Vercel project's
+**Settings** → **Domains**. In Cloudflare, open executivestayco.com → **DNS** → **Records**:
 
-1. Open the Pages project → **Custom domains** → **Set up a custom domain**.
-2. Add `executivestayco.com`, and let Cloudflare replace the old `A` record (`74.208.100.61`).
-3. Do the same for `www.executivestayco.com`.
+1. Edit the `A` record for `executivestayco.com` (`@`): change `74.208.100.61` to
+   `76.76.21.21`, and set the proxy to **DNS only** (grey cloud).
+2. Leave the `www` `CNAME` pointing to `executivestayco.com`, also **DNS only**.
 
-Leave the `MX` and `TXT` records alone. They run your email. Leave `mail` alone too.
+Leave the `MX`, `TXT` and `mail` records alone. They run your email.
 
-**To undo the switch:** remove the custom domain, then add back an `A` record for `@` pointing
-to `74.208.100.61`, and a `CNAME` for `www` pointing to `executivestayco.com`. Keep the
-WordPress hosting until you're happy with the new site.
+**To undo the switch:** set that `A` record back to `74.208.100.61`. Keep the WordPress hosting
+until you're happy with the new site.
 
 ## 3. Turn on the contact and booking forms
 
@@ -77,5 +71,5 @@ amenities, rules and photos.
 From the `website` folder, run this and open <http://localhost:8788>:
 
 ```
-npx wrangler pages dev .
+python3 -m http.server 8788
 ```
